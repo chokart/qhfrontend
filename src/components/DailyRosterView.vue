@@ -481,7 +481,7 @@ onMounted(() => {
   const dd = String(today.getDate()).padStart(2, '0');
   selectedDate.value = `${yyyy}-${mm}-${dd}`;
 
-  rangeStartDate.value = `${yyyy}-${mm}-01`;
+  rangeStartDate.value = `${yyyy}-${mm}-${dd}`;
   rangeEndDate.value = `${yyyy}-${mm}-${dd}`;
 
   fetchRoster();

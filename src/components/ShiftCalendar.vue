@@ -424,7 +424,7 @@ const currentMonth = ref(currentRealMonth >= 1 && currentRealMonth <= 12 ? curre
 // Selección de Modo de Fecha (Mes vs Rango Personalizado)
 const dateSelectionMode = ref('month'); // 'month' | 'range'
 const rangeStartDate = ref(getTodayStr());
-const rangeEndDate = ref(getFutureDateStr(14));
+const rangeEndDate = ref(getTodayStr());
 
 // Filtro Multiselección de Guardias
 const selectedGroupIds = ref([]); // Lista de IDs de guardias seleccionadas (vacío = todas)
@@ -677,7 +677,7 @@ onUnmounted(() => {
 watch(dateSelectionMode, (newMode) => {
   if (newMode === 'range') {
     rangeStartDate.value = getTodayStr();
-    rangeEndDate.value = getFutureDateStr(14);
+    rangeEndDate.value = getTodayStr();
   }
 });
 

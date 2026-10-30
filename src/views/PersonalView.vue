@@ -619,13 +619,7 @@ const openVacationModal = (op, defaultType = 'V') => {
   const dd = String(today.getDate()).padStart(2, '0');
   vacationStartDate.value = `${yyyy}-${mm}-${dd}`;
   
-  // +7 días por defecto
-  const endDate = new Date(today);
-  endDate.setDate(today.getDate() + 7);
-  const endYyyy = endDate.getFullYear();
-  const endMm = String(endDate.getMonth() + 1).padStart(2, '0');
-  const endDd = String(endDate.getDate()).padStart(2, '0');
-  vacationEndDate.value = `${endYyyy}-${endMm}-${endDd}`;
+  vacationEndDate.value = `${yyyy}-${mm}-${dd}`;
 
   vacationComment.value = '';
   showVacationModal.value = true;
