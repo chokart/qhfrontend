@@ -18,16 +18,28 @@
         </button>
       </div>
 
-      <!-- Selector de Meses -->
-      <div v-if="dateSelectionMode === 'month'" class="month-selector">
-        <button 
-          v-for="m in monthOptions" 
-          :key="m.value"
-          :class="['month-btn', { active: currentMonth === m.value }]"
-          @click="currentMonth = m.value"
-        >
-          {{ m.label }}
-        </button>
+      <!-- Selector de Año y Meses -->
+      <div v-if="dateSelectionMode === 'month'" class="month-year-wrapper">
+        <div class="year-selector">
+          <button
+            v-for="y in yearOptions"
+            :key="y"
+            :class="['year-btn', { active: currentYear === y }]"
+            @click="currentYear = y"
+          >
+            {{ y }}
+          </button>
+        </div>
+        <div class="month-selector">
+          <button 
+            v-for="m in monthOptions" 
+            :key="m.value"
+            :class="['month-btn', { active: currentMonth === m.value }]"
+            @click="currentMonth = m.value"
+          >
+            {{ m.label }}
+          </button>
+        </div>
       </div>
 
       <!-- Selector de Rango Personalizado -->
@@ -271,7 +283,7 @@
       <div class="override-modal-card">
         <h3>Modificar Turno / Excepción de Operador</h3>
         <p class="modal-op-name"><b>{{ selectedCell.opName }}</b> ({{ selectedCell.opCode }})</p>
-        <p class="modal-date-info">Fecha de inicio: <b>2026-{{ currentMonth < 10 ? '0' + currentMonth : currentMonth }}-{{ selectedCell.day < 10 ? '0' + selectedCell.day : selectedCell.day }}</b></p>
+        <p class="modal-date-info">Fecha de inicio: <b>{{ currentYear }}-{{ currentMonth < 10 ? '0' + currentMonth : currentMonth }}-{{ selectedCell.day < 10 ? '0' + selectedCell.day : selectedCell.day }}</b></p>
 
         <div class="form-group-modal">
           <label>Nuevo Estado / Turno:</label>
@@ -418,6 +430,9 @@ const getFutureDateStr = (days = 14) => {
 };
 
 const now = new Date();
+const yearOptions = [2026, 2027];
+const currentRealYear = now.getFullYear();
+const currentYear = ref(yearOptions.includes(currentRealYear) ? currentRealYear : 2026);
 const currentRealMonth = now.getMonth() + 1;
 const currentMonth = ref(currentRealMonth >= 1 && currentRealMonth <= 12 ? currentRealMonth : 8);
 
@@ -554,7 +569,7 @@ const saveOperatorDetails = async () => {
 };
 
 const matrixData = ref({
-  year: 2026,
+  year: currentYear.value,
   month: currentMonth.value,
   daysInMonth: 31,
   operators: []
@@ -567,20 +582,17 @@ const overrideEndDate = ref('');
 const overrideComment = ref('');
 const savingOverride = ref(false);
 
-const monthOptions = [
-  { value: 1, label: 'Enero 2026' },
-  { value: 2, label: 'Febrero 2026' },
-  { value: 3, label: 'Marzo 2026' },
-  { value: 4, label: 'Abril 2026' },
-  { value: 5, label: 'Mayo 2026' },
-  { value: 6, label: 'Junio 2026' },
-  { value: 7, label: 'Julio 2026' },
-  { value: 8, label: 'Agosto 2026' },
-  { value: 9, label: 'Septiembre 2026' },
-  { value: 10, label: 'Octubre 2026' },
-  { value: 11, label: 'Noviembre 2026' },
-  { value: 12, label: 'Diciembre 2026' }
+const monthNames = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 ];
+
+const monthOptions = computed(() =>
+  monthNames.map((name, idx) => ({
+    value: idx + 1,
+    label: `${name} ${currentYear.value}`
+  }))
+);
 
 const selectAllGroups = () => {
   selectedGroupIds.value = groups.value.map(g => g.id);
@@ -609,7 +621,7 @@ const fetchMatrix = async () => {
   loading.value = true;
   try {
     if (dateSelectionMode.value === 'month') {
-      const res = await api.get(`/api/v1/shifts/matrix?year=2026&month=${currentMonth.value}`);
+      const res = await api.get(`/api/v1/shifts/matrix?year=${currentYear.value}&month=${currentMonth.value}`);
       matrixData.value = res.data;
     } else {
       if (!rangeStartDate.value || !rangeEndDate.value) {
@@ -681,12 +693,12 @@ watch(dateSelectionMode, (newMode) => {
   }
 });
 
-watch([currentMonth, dateSelectionMode], () => {
+watch([currentYear, currentMonth, dateSelectionMode], () => {
   fetchMatrix();
 });
 
 const currentMonthName = computed(() => {
-  const m = monthOptions.find(opt => opt.value === currentMonth.value);
+  const m = monthOptions.value.find(opt => opt.value === currentMonth.value);
   return m ? m.label : 'Mes';
 });
 
@@ -696,7 +708,7 @@ const calendarDays = computed(() => {
     const count = matrixData.value.daysInMonth || 31;
     const daysNames = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
     for (let d = 1; d <= count; d++) {
-      const dateObj = new Date(2026, currentMonth.value - 1, d);
+      const dateObj = new Date(currentYear.value, currentMonth.value - 1, d);
       const isWknd = dateObj.getDay() === 0 || dateObj.getDay() === 6;
       days.push({
         key: d,
@@ -1141,13 +1153,13 @@ const exportToPDF = () => {
 };
 
 const getDayOfWeekName = (day) => {
-  const date = new Date(2026, currentMonth.value - 1, day);
+  const date = new Date(currentYear.value, currentMonth.value - 1, day);
   const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   return days[date.getDay()];
 };
 
 const isWeekend = (day) => {
-  const date = new Date(2026, currentMonth.value - 1, day);
+  const date = new Date(currentYear.value, currentMonth.value - 1, day);
   const dayOfWeek = date.getDay();
   return dayOfWeek === 0 || dayOfWeek === 6; // Sábado o Domingo
 };
@@ -1195,7 +1207,7 @@ const openOverrideModal = (op, day) => {
     isOverride
   };
   overrideShiftType.value = currentShift === 'V' ? 'V' : (currentShift || 'V');
-  overrideEndDate.value = `2026-${mStr}-${dStr}`;
+  overrideEndDate.value = `${currentYear.value}-${mStr}-${dStr}`;
   overrideComment.value = op.comments && op.comments[day] ? op.comments[day] : '';
 };
 
@@ -1205,7 +1217,7 @@ const saveOverride = async () => {
   try {
     const mStr = currentMonth.value < 10 ? '0' + currentMonth.value : currentMonth.value;
     const dStr = selectedCell.value.day < 10 ? '0' + selectedCell.value.day : selectedCell.value.day;
-    const startDateStr = `2026-${mStr}-${dStr}`;
+    const startDateStr = `${currentYear.value}-${mStr}-${dStr}`;
 
     await api.post('/api/v1/shifts/override', {
       operatorId: selectedCell.value.opId,
@@ -1229,7 +1241,7 @@ const removeOverride = async () => {
   try {
     const mStr = currentMonth.value < 10 ? '0' + currentMonth.value : currentMonth.value;
     const dStr = selectedCell.value.day < 10 ? '0' + selectedCell.value.day : selectedCell.value.day;
-    const dateStr = `2026-${mStr}-${dStr}`;
+    const dateStr = `${currentYear.value}-${mStr}-${dStr}`;
 
     await api.delete(`/api/v1/shifts/override?operatorId=${selectedCell.value.opId}&date=${dateStr}`);
     selectedCell.value = null;
@@ -1257,6 +1269,41 @@ const removeOverride = async () => {
   padding: 1rem 1.25rem;
   border-radius: 14px;
   border: 1px solid #e2e8f0;
+}
+
+.month-year-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.year-selector {
+  display: flex;
+  background: #f1f5f9;
+  padding: 0.25rem;
+  border-radius: 10px;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.year-btn {
+  background: none;
+  border: none;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.year-btn.active {
+  background: #0f172a;
+  color: white;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.2);
 }
 
 .month-selector {

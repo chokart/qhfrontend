@@ -29,7 +29,7 @@
               type="date"
               v-model="selectedDate"
               min="2026-07-01"
-              max="2026-12-31"
+              max="2027-12-31"
               class="date-input"
               @change="fetchRoster"
             />
@@ -413,7 +413,7 @@
     <div v-else class="initial-state">
       <div class="initial-icon">📋</div>
       <h3>Selecciona una fecha</h3>
-      <p>Consulta quién está en turno día, turno noche, de vacaciones o libre para cualquier día de Julio a Diciembre 2026.</p>
+      <p>Consulta quién está en turno día, turno noche, de vacaciones o libre para cualquier día de Julio 2026 a Diciembre 2027.</p>
     </div>
 
     <!-- Modal Cambiar Rol en Guardia del Día -->
