@@ -3,7 +3,7 @@
     <div class="card-header">
       <div class="header-left">
         <h2>📋 Directorio y Estado de Equipos</h2>
-        <span class="count-badge">{{ equipment.length }} equipos registrados</span>
+        <span class="count-badge">{{ equipment.length }} equipos en lista</span>
       </div>
       <button class="btn-create-equipment" @click="$emit('open-create-modal')">
         <span>➕</span> Crear Nuevo Equipo

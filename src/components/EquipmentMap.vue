@@ -81,7 +81,7 @@
         </div>
 
         <!-- 3. Selección y Ubicación de Equipo Específico -->
-        <div class="filter-group locate-group">
+        <div v-if="viewMode === 'MAP'" class="filter-group locate-group">
           <label class="filter-label">Enfocar en Mapa:</label>
           <select v-model="selectedEquipmentId" class="select-input highlight-select">
             <option :value="null">-- Seleccionar Equipo --</option>
@@ -277,7 +277,7 @@ const areaLayers = shallowRef({});
 const processedPolygons = ref([]);
 const isDrawingMode = ref(false);
 const isMoveMode = ref(false);
-const viewMode = ref('MAP'); // 'MAP' | 'LIST'
+const viewMode = ref('LIST'); // 'MAP' | 'LIST'
 
 const setViewMode = (mode) => {
   viewMode.value = mode;
@@ -296,8 +296,8 @@ const editComment = ref('');
 
 // Estado de Filtros
 const searchQuery = ref('');
-const statusFilter = ref('ALL');
-const selectedFilters = ref(['TRACTOR', 'EXCAVADORA']);
+const statusFilter = ref('INOPERATIVO');
+const selectedFilters = ref([]);
 
 // Estados para Modal Crear Nuevo Equipo
 const showCreateModal = ref(false);
@@ -412,7 +412,18 @@ const getCategory = (eqOrName) => {
 };
 
 const getCategoryCount = (catId) => {
-  return equipmentList.value.filter(eq => getCategory(eq) === catId).length;
+  const query = searchQuery.value.trim().toLowerCase();
+  return equipmentList.value.filter(eq => {
+    if (getCategory(eq) !== catId) return false;
+    if (statusFilter.value !== 'ALL' && eq.status !== statusFilter.value) return false;
+    if (!query) return true;
+    return eq.name.toLowerCase().includes(query) ||
+      (eq.shortCode && eq.shortCode.toLowerCase().includes(query)) ||
+      (eq.description && eq.description.toLowerCase().includes(query)) ||
+      (eq.plate && eq.plate.toLowerCase().includes(query)) ||
+      (eq.spccCode && eq.spccCode.toLowerCase().includes(query)) ||
+      (eq.comment && eq.comment.toLowerCase().includes(query));
+  }).length;
 };
 
 const isAllSelected = computed(() => {
