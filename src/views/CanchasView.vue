@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="canchas-view">
     <AppNavbar />
 
@@ -22,152 +22,6 @@
         </div>
       </div>
 
-      <!-- TARJETAS DE INDICADORES CLAVE (KPIs) -->
-      <div class="kpi-summary-grid">
-        <div class="kpi-card">
-          <div class="kpi-icon-badge bg-blue">🏗️</div>
-          <div class="kpi-content">
-            <span class="kpi-value">{{ totalCanchasCount }}</span>
-            <span class="kpi-label">{{ esPrincipal ? 'Canchas Dique Principal' : 'Canchas Dique Lateral' }}</span>
-          </div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-icon-badge bg-green">⚡</div>
-          <div class="kpi-content">
-            <span class="kpi-value green">{{ cicloneandoCount }}</span>
-            <span class="kpi-label">En Cicloneo</span>
-          </div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-icon-badge bg-indigo">🚜</div>
-          <div class="kpi-content">
-            <span class="kpi-value indigo">{{ compactadoCount }}</span>
-            <span class="kpi-label">{{ esPrincipal ? 'Compactadas' : 'En Capas Compactadas' }}</span>
-          </div>
-        </div>
-
-        <div class="kpi-card" :class="{ alert: observedCount > 0 }">
-          <div class="kpi-icon-badge bg-red">⚠️</div>
-          <div class="kpi-content">
-            <span class="kpi-value red">{{ observedCount }}</span>
-            <span class="kpi-label">Observadas</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Barra de Herramientas y Visibilidad de Canchas -->
-      <div class="visibility-toolbar-card">
-        <div class="toolbar-top">
-          <div class="toolbar-title" @click="showVisibilityPanel = !showVisibilityPanel">
-            <span class="icon">👁️</span>
-            <div>
-              <h3>Visibilidad y Filtros de Canchas</h3>
-              <span class="subtitle-text">
-                <template v-if="totalHiddenCount > 0">
-                  ⚠️ <b>{{ totalHiddenCount }}</b> {{ totalHiddenCount === 1 ? 'cancha ocultada' : 'canchas ocultadas' }}
-                </template>
-                <template v-else>
-                  Todas las canchas están visibles
-                </template>
-              </span>
-            </div>
-            <span class="toggle-arrow">{{ showVisibilityPanel ? '🔼' : '🔽' }}</span>
-          </div>
-
-          <div class="toolbar-quick-actions">
-            <button v-if="totalHiddenCount > 0" class="btn-reset-visibility" @click="showAllCanchas">
-              🔄 Mostrar Todas
-            </button>
-          </div>
-        </div>
-
-        <!-- Leyenda Visual Interactiva de Estados Operativos -->
-        <div class="color-legend-card">
-          <span class="legend-title">Leyenda de Estados (Clic para filtrar):</span>
-          <div class="legend-chips-wrap">
-            <button 
-              v-for="st in statusOptions.filter(o => o.value !== 'ALL')" 
-              :key="'leg_'+st.value"
-              :class="['legend-chip', { active: isStatusSelected(st.value) }]"
-              @click="toggleStatusFilter(st.value)"
-              :title="'Filtrar por ' + st.label"
-            >
-              <span class="dot" :style="{ backgroundColor: getStatusColor(st.value) }"></span>
-              <span class="legend-name">{{ st.label }}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Panel Desplegable de Control de Visibilidad -->
-        <transition name="expand">
-          <div v-if="showVisibilityPanel" class="visibility-panel-body">
-            <!-- Filtro por Estado Operativo -->
-            <div class="panel-row">
-              <label class="row-label">Filtrar por Estado (Selección múltiple):</label>
-              <div class="status-filters-list">
-                <button 
-                  v-for="st in statusOptions" 
-                  :key="st.value"
-                  :class="['status-chip', { active: isStatusSelected(st.value) }]"
-                  @click="toggleStatusFilter(st.value)"
-                >
-                  <span v-if="st.value !== 'ALL'" class="chip-color-dot" :style="{ backgroundColor: getStatusColor(st.value) }"></span>
-                  {{ st.label }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Visibilidad Individual - Dique Principal -->
-            <div class="panel-row" v-if="esPrincipal && canchasNiveles.length > 0">
-              <div class="row-header">
-                <span class="row-label">Canchas Dique Principal:</span>
-                <div class="row-actions">
-                  <button @click="selectAllPrincipal(true)" class="btn-mini-link">Mostrar todas</button>
-                  <button @click="selectAllPrincipal(false)" class="btn-mini-link">Ocultar todas</button>
-                </div>
-              </div>
-              <div class="canchas-chips-grid">
-                <button 
-                  v-for="cancha in canchasNiveles" 
-                  :key="'chip_p_'+cancha.id"
-                  :class="['cancha-toggle-chip', { hidden: hiddenPrincipalIds.has(cancha.id) }]"
-                  @click="toggleCanchaPrincipal(cancha.id)"
-                  :title="hiddenPrincipalIds.has(cancha.id) ? 'Clic para mostrar' : 'Clic para ocultar'"
-                >
-                  <span class="chip-eye">{{ hiddenPrincipalIds.has(cancha.id) ? '🙈' : '👁️' }}</span>
-                  <span class="chip-num">#{{ cancha.number }}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Visibilidad Individual - Dique Lateral -->
-            <div class="panel-row" v-if="!esPrincipal && canchasCapas.length > 0">
-              <div class="row-header">
-                <span class="row-label">Canchas Dique Lateral:</span>
-                <div class="row-actions">
-                  <button @click="selectAllLateral(true)" class="btn-mini-link">Mostrar todas</button>
-                  <button @click="selectAllLateral(false)" class="btn-mini-link">Ocultar todas</button>
-                </div>
-              </div>
-              <div class="canchas-chips-grid">
-                <button 
-                  v-for="cancha in canchasCapas" 
-                  :key="'chip_l_'+cancha.id"
-                  :class="['cancha-toggle-chip', { hidden: hiddenLateralIds.has(cancha.id) }]"
-                  @click="toggleCanchaLateral(cancha.id)"
-                  :title="hiddenLateralIds.has(cancha.id) ? 'Clic para mostrar' : 'Clic para ocultar'"
-                >
-                  <span class="chip-eye">{{ hiddenLateralIds.has(cancha.id) ? '🙈' : '👁️' }}</span>
-                  <span class="chip-num">#{{ cancha.number }}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </transition>
-      </div>
-
       <div v-if="loading" class="loading-state">
         Cargando información de canchas...
       </div>
@@ -181,6 +35,9 @@
                 <h2>Canchas Dique Principal</h2>
                 <span class="stat-badge">Promedio Altura: {{ avgHeight.toFixed(2) }}m</span>
                 <span class="counter-text">({{ filteredNiveles.length }} de {{ canchasNiveles.length }} visibles)</span>
+                <button v-if="totalHiddenCount > 0" class="btn-reset-visibility" @click="showAllCanchas">
+                  🔄 Mostrar todas ({{ totalHiddenCount }})
+                </button>
               </div>
 
               <!-- Resumen por Estado (Dique Principal) -->
@@ -242,6 +99,9 @@
                 <h2>Canchas Dique Lateral</h2>
                 <span class="stat-badge">Promedio Capa: {{ avgCapa.toFixed(2) }}</span>
                 <span class="counter-text">({{ filteredCapas.length }} de {{ canchasCapas.length }} visibles)</span>
+                <button v-if="totalHiddenCount > 0" class="btn-reset-visibility" @click="showAllCanchas">
+                  🔄 Mostrar todas ({{ totalHiddenCount }})
+                </button>
               </div>
 
               <!-- Resumen por Estado (Dique Lateral) -->
