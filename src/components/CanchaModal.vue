@@ -7,12 +7,27 @@
       </div>
       
       <div class="modal-body" @keyup.enter="save">
+        <CanchaCycleSection
+          :cancha="localCancha"
+          :approving="approving"
+          @approve="handleApprove"
+        />
+
+        <div v-if="feedback.message" :class="['feedback-banner', feedback.isError ? 'error' : 'success']">
+          {{ feedback.message }}
+        </div>
+
         <div class="form-row">
           <div class="form-group flex-1">
             <label>Estado</label>
             <select v-model="formData.status" class="form-control">
-              <option v-for="status in statusOptions" :key="status" :value="status">
-                {{ formatStatus(status) }}
+              <option
+                v-for="status in statusOptions"
+                :key="status"
+                :value="status"
+                :disabled="!canSelectStatus(status)"
+              >
+                {{ formatStatus(status) }}{{ !canSelectStatus(status) ? ' (Bloqueado)' : '' }}
               </option>
             </select>
           </div>
@@ -55,6 +70,9 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import api from '../api';
+import { useAuthStore } from '../stores/auth';
+import { isStatusTransitionAllowed } from '../utils/canchaColors';
+import CanchaCycleSection from './CanchaCycleSection.vue';
 
 const props = defineProps({
   show: Boolean,
@@ -62,9 +80,13 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'updated']);
+const authStore = useAuthStore();
 
 const loading = ref(false);
+const approving = ref(false);
 const operatorOptions = ref([]);
+const localCancha = ref(null);
+const feedback = reactive({ message: '', isError: false });
 
 const formData = reactive({
   status: '',
@@ -94,9 +116,13 @@ const resolveOperatorName = (rawName) => {
 };
 
 const statusOptions = [
-  'CICLONEANDO', 'POR_CICLONEAR', 'POR_COMPACTAR', 'COMPACTADO', 
-  'POR_PREPARAR_BERMA', 'DRENANDO', 'STAND_BY', 'OBSERVADA'
+  'POR_CICLONEAR', 'CICLONEANDO', 'DRENANDO', 'POR_PREPARAR_BERMA',
+  'POR_COMPACTAR', 'COMPACTADO', 'STAND_BY', 'OBSERVADA'
 ];
+
+const canSelectStatus = (candidate) => {
+  return isStatusTransitionAllowed(localCancha.value?.status, candidate, localCancha.value, authStore.role);
+};
 
 const fetchOptions = async () => {
   try {
@@ -112,7 +138,10 @@ const fetchOptions = async () => {
 onMounted(fetchOptions);
 
 watch(() => props.cancha, (newVal) => {
+  feedback.message = '';
+  feedback.isError = false;
   if (newVal) {
+    localCancha.value = { ...newVal };
     formData.status = newVal.status;
     formData.currentHeight = newVal.currentHeight;
     formData.comment = newVal.comment || '';
@@ -124,10 +153,35 @@ watch(() => props.cancha, (newVal) => {
 }, { immediate: true });
 
 const formatStatus = (status) => status.replace(/_/g, ' ');
-const close = () => { if (!loading.value) emit('close'); };
+const close = () => { if (!loading.value && !approving.value) emit('close'); };
+
+const handleApprove = async (area) => {
+  if (!localCancha.value) return;
+  approving.value = true;
+  feedback.message = '';
+  try {
+    const res = await api.post(`/api/v1/canchas/${localCancha.value.id}/approve`, { area });
+    const updated = res.data.cancha;
+    localCancha.value = { ...updated };
+    formData.status = updated.status;
+    emit('updated');
+    if (res.data.promoted) {
+      emit('close');
+    } else {
+      feedback.isError = false;
+      feedback.message = res.data.message || 'Aprobación registrada.';
+    }
+  } catch (error) {
+    feedback.isError = true;
+    feedback.message = error.response?.data?.message || 'Error al registrar la aprobación.';
+  } finally {
+    approving.value = false;
+  }
+};
 
 const save = async () => {
   loading.value = true;
+  feedback.message = '';
   try {
     const payload = {
       status: formData.status,
@@ -140,7 +194,8 @@ const save = async () => {
     emit('updated');
     emit('close');
   } catch (error) {
-    alert("Error al guardar");
+    feedback.isError = true;
+    feedback.message = error.response?.data?.message || 'Error al guardar';
   } finally {
     loading.value = false;
   }
@@ -164,6 +219,9 @@ const save = async () => {
 .modal-footer { padding: 1rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 1rem; }
 .btn-cancel { background: white; color: #64748b; border: 1px solid #e2e8f0; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; }
 .btn-save { background: #6366f1; color: white; border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; }
+.feedback-banner { padding: 0.6rem 0.85rem; border-radius: 10px; font-size: 0.82rem; font-weight: 600; }
+.feedback-banner.success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.feedback-banner.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
 @media (max-width: 576px) {
   .modal-content { width: 95%; border-radius: 16px; }

@@ -10,6 +10,9 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     isAuthenticated: (state) => !!state.token,
     isAdmin: (state) => state.role === 'ADMIN',
+    isLaboratorio: (state) => state.role === 'LABORATORIO',
+    isGeotecnia: (state) => state.role === 'GEOTECNIA',
+    canApproveCancha: (state) => ['ADMIN', 'LABORATORIO', 'GEOTECNIA'].includes(state.role),
   },
   actions: {
     async login(username, password) {

@@ -35,4 +35,41 @@ export const getStatusShortText = (status) => {
   return STATUS_SHORT_CODES[status] || status.replace(/_/g, ' ').slice(0, 4).toUpperCase();
 };
 
+export const CANCHA_CYCLE = [
+  'POR_CICLONEAR',
+  'CICLONEANDO',
+  'DRENANDO',
+  'POR_PREPARAR_BERMA',
+  'POR_COMPACTAR',
+  'COMPACTADO'
+];
+
+export const CANCHA_EXCEPTIONS = ['STAND_BY', 'OBSERVADA'];
+
+export const getNextCycleStatus = (current) => {
+  const idx = CANCHA_CYCLE.indexOf(current);
+  if (idx < 0 || idx >= CANCHA_CYCLE.length - 1) return null;
+  return CANCHA_CYCLE[idx + 1];
+};
+
+export const isStatusTransitionAllowed = (current, candidate, cancha, role) => {
+  if (!candidate) return false;
+  if (role === 'ADMIN' || !current || candidate === current) return true;
+  if (CANCHA_EXCEPTIONS.includes(candidate)) return true;
+
+  if (candidate === 'POR_CICLONEAR') {
+    return Boolean(cancha?.labApproved && cancha?.geoApproved);
+  }
+
+  if (CANCHA_EXCEPTIONS.includes(current)) {
+    return CANCHA_CYCLE.includes(candidate);
+  }
+
+  if (current === 'COMPACTADO') {
+    return false;
+  }
+
+  return getNextCycleStatus(current) === candidate;
+};
+
 

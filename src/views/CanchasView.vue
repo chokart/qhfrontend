@@ -76,7 +76,13 @@
                 <tbody>
                   <tr v-for="cancha in sortedNiveles" :key="'tn_'+cancha.id" @click="openModalNivel(cancha)">
                     <td class="dt-cancha">#{{ cancha.number }}</td>
-                    <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
+                    <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">
+                      <span>{{ formatStatusText(cancha.status) }}</span>
+                      <span v-if="cancha.status === 'COMPACTADO'" class="approval-mini-badges" title="Aprobaciones requeridas para volver a POR CICLONEAR">
+                        <span :class="['mini-badge', cancha.labApproved ? 'ok' : 'wait']">Lab {{ cancha.labApproved ? '✓' : '⏳' }}</span>
+                        <span :class="['mini-badge', cancha.geoApproved ? 'ok' : 'wait']">Geo {{ cancha.geoApproved ? '✓' : '⏳' }}</span>
+                      </span>
+                    </td>
                     <td class="dt-level" :title="heightTitle(cancha.currentHeight)">
                       <div class="level-cell">
                         <span class="level-value" :style="{ color: heightColor(cancha.currentHeight) }">{{ formatHeight(cancha.currentHeight) }}</span>
@@ -151,7 +157,13 @@
                 <tbody>
                   <tr v-for="cancha in sortedCapas" :key="'tc_'+cancha.id" @click="openModalCapa(cancha)">
                     <td class="dt-cancha">#{{ cancha.number }}</td>
-                    <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
+                    <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">
+                      <span>{{ formatStatusText(cancha.status) }}</span>
+                      <span v-if="cancha.status === 'COMPACTADO'" class="approval-mini-badges" title="Aprobaciones requeridas para volver a POR CICLONEAR">
+                        <span :class="['mini-badge', cancha.labApproved ? 'ok' : 'wait']">Lab {{ cancha.labApproved ? '✓' : '⏳' }}</span>
+                        <span :class="['mini-badge', cancha.geoApproved ? 'ok' : 'wait']">Geo {{ cancha.geoApproved ? '✓' : '⏳' }}</span>
+                      </span>
+                    </td>
                     <td class="dt-level" :title="capaTitle(cancha.currentCapa)">
                       <div class="level-cell">
                         <span class="level-value" :class="{ 'dt-muted': !cancha.currentCapa }" :style="{ color: capaColor(cancha.currentCapa) }">Capa {{ cancha.currentCapa ?? '—' }}</span>
@@ -1276,6 +1288,34 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
 
 .dt-status {
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.approval-mini-badges {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.mini-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.38rem;
+  border-radius: 6px;
+}
+
+.mini-badge.ok {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.mini-badge.wait {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
 .dt-level {
