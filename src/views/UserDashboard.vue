@@ -4,10 +4,14 @@
 
     <div class="dashboard-container">
       <div class="sub-header">
-        <h1>EQUIPOS</h1>
-        <button class="btn-outline" @click="downloadReport">
-          <span>📄</span> Exportar PDF
-        </button>
+        <div class="title-section">
+          <h1>Equipos · Gestión Operacional</h1>
+        </div>
+        <div class="stats-bar">
+          <button class="btn-pdf" @click="downloadReport">
+            <span>📄</span> Exportar PDF
+          </button>
+        </div>
       </div>
 
       <div class="main-content">
@@ -50,21 +54,49 @@ const downloadReport = () => {
 .dashboard-container { padding: 0 1.5rem; max-width: 1400px; margin: 0 auto; }
 .sub-header {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--card-border);
-  padding-bottom: 1rem;
-  margin-bottom: 1.5rem;
-  gap: 1rem;
+  padding: 0.5rem 0.85rem;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.sub-header .title-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 .sub-header h1 { 
-  font-size: 1.5rem; 
+  font-size: 1.05rem; 
   font-weight: 800;
   margin: 0; 
-  color: var(--text-main);
+  color: #0f172a;
   letter-spacing: -0.025em;
 }
+.sub-header .stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-pdf {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: white;
+  color: #6366f1;
+  border: 2px solid #6366f1;
+  padding: 0.35rem 0.7rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-pdf:hover { background: #6366f1; color: white; }
 .header-actions { display: flex; align-items: center; gap: 1.5rem; }
 .user-info { display: flex; align-items: center; gap: 1.25rem; background: var(--card-light); padding: 0.5rem 1.25rem; border-radius: 50px; border: 1px solid var(--card-border); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
 .user-info span { font-size: 0.9rem; font-weight: 500; color: var(--text-muted); }

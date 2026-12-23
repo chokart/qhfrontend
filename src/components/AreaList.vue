@@ -1,26 +1,32 @@
 <template>
-  <div class="area-list-card">
-    <h2>Zonas de Trabajo Registradas</h2>
-    <div class="table-container">
-      <table>
+  <div class="area-section-block">
+    <div class="section-header-wrap">
+      <div class="section-title">
+        <h2>Zonas de Trabajo Registradas</h2>
+        <span class="stat-badge">{{ areas.length }} {{ areas.length === 1 ? 'zona' : 'zonas' }}</span>
+      </div>
+    </div>
+
+    <div class="dark-table-wrap">
+      <table class="dark-table">
         <thead>
           <tr>
             <th>Nombre de la Zona</th>
             <th>Tipo</th>
             <th>Puntos de Control</th>
-            <th>Acciones</th>
+            <th class="text-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="area in areas" :key="area.id">
-            <td>
+            <td class="dt-name">
               <span class="area-icon">⬚</span>
               <b>{{ area.name }}</b>
             </td>
-            <td><span class="badge">Rectángulo</span></td>
-            <td class="coords-count">{{ getCoordCount(area.coordinatesJson) }} puntos</td>
-            <td>
-              <button @click="$emit('delete', area.id)" class="btn-delete-small">Eliminar</button>
+            <td><span class="type-pill">Rectángulo</span></td>
+            <td class="dt-muted">{{ getCoordCount(area.coordinatesJson) }} puntos</td>
+            <td class="dt-actions">
+              <button @click="$emit('delete', area.id)" class="dt-btn-hide" title="Eliminar zona">🗑️</button>
             </td>
           </tr>
           <tr v-if="areas.length === 0">
@@ -45,46 +51,142 @@ const getCoordCount = (json) => {
 </script>
 
 <style scoped>
-.area-list-card { 
-  background: var(--card-light); 
-  padding: 1.5rem; 
-  border-radius: 20px; 
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
-  color: var(--text-main); 
-  border: 1px solid var(--card-border);
+.area-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
-h2 { margin-top: 0; margin-bottom: 1.5rem; font-size: 1.25rem; font-weight: 700; color: var(--text-main); }
-.table-container { overflow-x: auto; max-height: 500px; border-radius: 12px; border: 1px solid var(--card-border); }
-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
-th { 
-  padding: 1rem; 
+
+.section-header-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.section-title h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.stat-badge {
+  background: #e0e7ff;
+  color: #4338ca;
+  padding: 0.12rem 0.55rem;
+  border-radius: 50px;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.dark-table-wrap {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow-x: auto;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+}
+
+.dark-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.79rem;
+  line-height: 1.2;
+  color: #334155;
+}
+
+.dark-table thead th {
+  text-align: left;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
   background: #f8fafc;
-  border-bottom: 1px solid var(--card-border); 
-  color: var(--text-muted); 
-  text-transform: uppercase; 
-  font-size: 0.7rem; 
-  letter-spacing: 0.05em;
-  font-weight: 700;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
 }
-td { padding: 1rem; border-bottom: 1px solid var(--card-border); font-size: 0.9rem; color: #334155; }
-tr:last-child td { border-bottom: none; }
-tr:hover td { background: #f1f5f9; }
 
-.area-icon { margin-right: 12px; color: var(--primary); font-size: 1.1rem; vertical-align: middle; }
-.badge { background: #f1f5f9; color: #475569; padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; border: 1px solid #e2e8f0; }
-.coords-count { color: var(--text-muted); font-size: 0.8rem; font-weight: 500; }
-
-.btn-delete-small { 
-  background: #fff; 
-  color: #ef4444; 
-  border: 1px solid #fecaca; 
-  padding: 0.4rem 0.8rem; 
-  border-radius: 8px; 
-  cursor: pointer; 
-  font-size: 0.75rem; 
-  font-weight: 700;
-  transition: all 0.2s;
+.dark-table thead th.text-right {
+  text-align: right;
 }
-.btn-delete-small:hover { background: #ef4444; color: white; border-color: #ef4444; }
-.empty { text-align: center; padding: 4rem; color: var(--text-muted); font-style: italic; }
+
+.dark-table tbody td {
+  padding: 0.32rem 0.6rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.dark-table tbody tr:nth-child(even) {
+  background: #fafbfd;
+}
+
+.dark-table tbody tr:hover {
+  background: #eef2ff;
+}
+
+.dark-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.dt-name {
+  color: #0f172a;
+}
+
+.area-icon {
+  margin-right: 0.4rem;
+  color: #4f46e5;
+  font-size: 0.9rem;
+}
+
+.type-pill {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  border: 1px solid #e2e8f0;
+}
+
+.dt-muted {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.dt-actions {
+  text-align: right;
+}
+
+.dt-actions button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.72rem;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.dt-btn-hide:hover {
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+
+.empty {
+  text-align: center;
+  padding: 1.5rem !important;
+  color: #94a3b8;
+  font-style: italic;
+}
 </style>

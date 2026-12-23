@@ -1,107 +1,117 @@
 <template>
-  <div class="equipment-list-card">
-    <div class="card-header">
-      <div class="header-left">
-        <h2>📋 Directorio y Estado de Equipos</h2>
-        <span class="count-badge">{{ equipment.length }} equipos en lista</span>
+  <div class="equipment-section-block">
+    <div class="section-header-wrap">
+      <div class="section-title-row">
+        <div class="section-title">
+          <h2>Directorio y Estado de Equipos</h2>
+          <span class="stat-badge">{{ equipment.length }} {{ equipment.length === 1 ? 'equipo' : 'equipos' }}</span>
+        </div>
+        <button class="btn-create-equipment" @click="$emit('open-create-modal')">
+          <span>➕</span> Crear Nuevo Equipo
+        </button>
       </div>
-      <button class="btn-create-equipment" @click="$emit('open-create-modal')">
-        <span>➕</span> Crear Nuevo Equipo
-      </button>
+
+      <!-- Resumen por Estado -->
+      <div class="status-summary-bar" v-if="equipment.length > 0">
+        <span
+          v-for="item in statusCounts"
+          :key="'st_eq_' + item.status"
+          class="status-count-chip"
+          :style="{ backgroundColor: item.color + '18', color: item.color, borderColor: item.color + '50' }"
+        >
+          <span class="dot" :style="{ backgroundColor: item.color }"></span>
+          <b>{{ item.count }}</b> {{ item.label }}
+        </span>
+      </div>
     </div>
 
-    <div class="table-container">
-      <table>
+    <div class="dark-table-wrap">
+      <table class="dark-table">
         <thead>
           <tr>
-            <th @click="sortBy('id')" class="sortable-th" style="width: 55px;" title="Ordenar por número">
-              # <span class="sort-icon">{{ getSortIcon('id') }}</span>
+            <th @click="sortBy('id')" class="th-sortable" :class="{ sorted: sortKey === 'id' }" style="width: 48px;" title="Ordenar por número">
+              # <span class="sort-arrow">{{ getSortIcon('id') }}</span>
             </th>
-            <th @click="sortBy('name')" class="sortable-th" title="Ordenar por nombre">
-              NOMBRE / CÓDIGO <span class="sort-icon">{{ getSortIcon('name') }}</span>
+            <th @click="sortBy('name')" class="th-sortable" :class="{ sorted: sortKey === 'name' }" title="Ordenar por nombre">
+              Equipo <span class="sort-arrow">{{ getSortIcon('name') }}</span>
             </th>
-            <th @click="sortBy('shortCode')" class="sortable-th" style="width: 110px;" title="Ordenar por resumen">
-              RESUMEN <span class="sort-icon">{{ getSortIcon('shortCode') }}</span>
+            <th @click="sortBy('shortCode')" class="th-sortable" :class="{ sorted: sortKey === 'shortCode' }" title="Ordenar por resumen">
+              Código <span class="sort-arrow">{{ getSortIcon('shortCode') }}</span>
             </th>
-            <th @click="sortBy('equipmentType')" class="sortable-th" style="width: 140px;" title="Ordenar por tipo de equipo">
-              TIPO DE EQUIPO <span class="sort-icon">{{ getSortIcon('equipmentType') }}</span>
+            <th @click="sortBy('equipmentType')" class="th-sortable" :class="{ sorted: sortKey === 'equipmentType' }" title="Ordenar por tipo de equipo">
+              Tipo <span class="sort-arrow">{{ getSortIcon('equipmentType') }}</span>
             </th>
-            <th @click="sortBy('plate')" class="sortable-th" style="width: 110px;" title="Ordenar por placa">
-              PLACA <span class="sort-icon">{{ getSortIcon('plate') }}</span>
+            <th @click="sortBy('plate')" class="th-sortable col-optional" :class="{ sorted: sortKey === 'plate' }" title="Ordenar por placa">
+              Placa <span class="sort-arrow">{{ getSortIcon('plate') }}</span>
             </th>
-            <th @click="sortBy('spccCode')" class="sortable-th" style="width: 120px;" title="Ordenar por código SPCC">
-              CÓDIGO SPCC <span class="sort-icon">{{ getSortIcon('spccCode') }}</span>
+            <th @click="sortBy('spccCode')" class="th-sortable col-optional" :class="{ sorted: sortKey === 'spccCode' }" title="Ordenar por código SPCC">
+              SPCC <span class="sort-arrow">{{ getSortIcon('spccCode') }}</span>
             </th>
-            <th @click="sortBy('description')" class="sortable-th" title="Ordenar por descripción">
-              DESCRIPCIÓN <span class="sort-icon">{{ getSortIcon('description') }}</span>
+            <th @click="sortBy('description')" class="th-sortable col-optional" :class="{ sorted: sortKey === 'description' }" title="Ordenar por descripción">
+              Descripción <span class="sort-arrow">{{ getSortIcon('description') }}</span>
             </th>
-            <th @click="sortBy('status')" class="sortable-th" style="width: 120px;" title="Ordenar por estado">
-              ESTADO <span class="sort-icon">{{ getSortIcon('status') }}</span>
+            <th @click="sortBy('status')" class="th-sortable" :class="{ sorted: sortKey === 'status' }" title="Ordenar por estado">
+              Estado <span class="sort-arrow">{{ getSortIcon('status') }}</span>
             </th>
-            <th @click="sortBy('currentArea')" class="sortable-th" style="width: 140px;" title="Ordenar por ubicación">
-              UBICACIÓN <span class="sort-icon">{{ getSortIcon('currentArea') }}</span>
+            <th @click="sortBy('currentArea')" class="th-sortable" :class="{ sorted: sortKey === 'currentArea' }" title="Ordenar por ubicación">
+              Ubicación <span class="sort-arrow">{{ getSortIcon('currentArea') }}</span>
             </th>
-            <th style="width: 160px;" class="text-center">ACCIONES</th>
+            <th class="text-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(eq, idx) in sortedEquipment" :key="eq.id">
-            <td class="col-idx">{{ idx + 1 }}</td>
+          <tr v-for="(eq, idx) in sortedEquipment" :key="eq.id" @click="openEditModal(eq)">
+            <td class="dt-idx">{{ idx + 1 }}</td>
 
-            <td class="col-name">
+            <td class="dt-cancha">
               <div class="name-wrapper">
                 <span class="type-dot" :style="{ backgroundColor: getCategoryColor(eq) }"></span>
-                <b>{{ eq.name }}</b>
+                <span>{{ eq.name }}</span>
               </div>
             </td>
 
-            <td class="col-short">
+            <td>
               <span class="short-badge">{{ eq.shortCode || getFallbackShortCode(eq.name) }}</span>
             </td>
 
-            <td class="col-type">
-              <span class="type-badge" :style="{ backgroundColor: getCategoryColor(eq) + '20', color: getCategoryColor(eq), borderColor: getCategoryColor(eq) + '60' }">
+            <td>
+              <span class="type-badge" :style="{ backgroundColor: getCategoryColor(eq) + '18', color: getCategoryColor(eq), borderColor: getCategoryColor(eq) + '50' }">
                 {{ formatTypeLabel(eq.equipmentType || getCategoryType(eq.name)) }}
               </span>
             </td>
 
-            <td class="col-plate">
-              <span v-if="eq.plate" class="plate-pill">🚘 {{ eq.plate }}</span>
-              <span v-else class="text-muted">-</span>
+            <td class="col-optional">
+              <span v-if="eq.plate" class="plate-pill">{{ eq.plate }}</span>
+              <span v-else class="dt-muted">—</span>
             </td>
 
-            <td class="col-spcc">
-              <span v-if="eq.spccCode" class="spcc-pill">🏷️ {{ eq.spccCode }}</span>
-              <span v-else class="text-muted">-</span>
+            <td class="col-optional">
+              <span v-if="eq.spccCode" class="spcc-pill">{{ eq.spccCode }}</span>
+              <span v-else class="dt-muted">—</span>
             </td>
 
-            <td class="col-desc">
-              <span v-if="eq.description" class="desc-text" :title="eq.description">{{ eq.description }}</span>
-              <span v-else class="text-muted">-</span>
+            <td class="col-optional dt-comment" :title="eq.description || ''">
+              <span v-if="eq.description">{{ eq.description }}</span>
+              <span v-else class="dt-muted">—</span>
             </td>
 
-            <td>
-              <span :class="['status-pill', eq.status?.toLowerCase()]">
-                {{ eq.status }}
-              </span>
+            <td class="dt-status" :style="{ color: getStatusColor(eq.status) }">
+              {{ formatEqStatus(eq.status) }}
             </td>
 
             <td>
-              <span :class="['area-tag', eq.currentArea ? 'in-area' : 'no-area']">
-                📍 {{ eq.currentArea || 'Fuera de zona' }}
+              <span :class="['area-tag', eq.currentArea ? 'in-area' : 'dt-muted']">
+                {{ eq.currentArea || 'Fuera de zona' }}
               </span>
             </td>
 
-            <td class="text-center">
-              <div class="action-buttons-group">
-                <button @click="openEditModal(eq)" class="btn-outline-edit" title="Editar información completa del equipo">
-                  <span>✏️</span> Editar
-                </button>
-                <button v-if="authStore.isAdmin" @click="deleteEquipment(eq)" class="btn-outline-delete" title="Eliminar equipo">
-                  <span>🗑️</span>
-                </button>
-              </div>
+            <td class="dt-actions">
+              <button @click.stop="openEditModal(eq)" class="dt-btn-edit" title="Editar información del equipo">✏️</button>
+              <button v-if="authStore.isAdmin" @click.stop="deleteEquipment(eq)" class="dt-btn-hide" title="Eliminar equipo">🗑️</button>
             </td>
+          </tr>
+          <tr v-if="sortedEquipment.length === 0">
+            <td colspan="10" class="empty-row">No hay equipos que coincidan con los filtros actuales.</td>
           </tr>
         </tbody>
       </table>
@@ -216,6 +226,32 @@ const getSortIcon = (key) => {
   if (sortKey.value !== key) return '↕';
   return sortOrder.value === 'asc' ? '▲' : '▼';
 };
+
+const STATUS_META = [
+  { status: 'OPERATIVO', label: 'OPERATIVO', color: '#10b981' },
+  { status: 'STAND_BY', label: 'STAND BY', color: '#f59e0b' },
+  { status: 'INOPERATIVO', label: 'INOPERATIVO', color: '#ef4444' }
+];
+
+const statusCounts = computed(() => {
+  const counts = {};
+  for (const eq of props.equipment) {
+    const st = eq.status || 'OPERATIVO';
+    counts[st] = (counts[st] || 0) + 1;
+  }
+  return STATUS_META
+    .filter(m => counts[m.status] > 0)
+    .map(m => ({ ...m, count: counts[m.status] }));
+});
+
+const getStatusColor = (status) => {
+  if (status === 'OPERATIVO') return '#10b981';
+  if (status === 'STAND_BY') return '#f59e0b';
+  if (status === 'INOPERATIVO') return '#ef4444';
+  return '#64748b';
+};
+
+const formatEqStatus = (status) => (status || '').replace(/_/g, ' ');
 
 const sortedEquipment = computed(() => {
   const list = [...props.equipment];
@@ -396,102 +432,208 @@ const deleteEquipment = async (eq) => {
 </script>
 
 <style scoped>
-.equipment-list-card {
-  background: white;
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-  overflow: hidden;
-  margin-top: 1.5rem;
+.equipment-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
 }
 
-.card-header {
-  padding: 1.25rem 1.5rem;
+.section-header-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.section-title-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #f1f5f9;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.header-left {
+.section-title {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 
-.card-header h2 { margin: 0; font-size: 1.1rem; font-weight: 800; color: #1e293b; }
-.count-badge { font-size: 0.75rem; background: #f1f5f9; color: #64748b; padding: 0.25rem 0.75rem; border-radius: 50px; font-weight: 700; }
+.section-title h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.stat-badge {
+  background: #e0e7ff;
+  color: #4338ca;
+  padding: 0.12rem 0.55rem;
+  border-radius: 50px;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
 
 .btn-create-equipment {
   background: #4f46e5;
   color: white;
   border: none;
-  padding: 0.5rem 1rem;
+  padding: 0.32rem 0.75rem;
   border-radius: 8px;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.76rem;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   transition: all 0.2s ease;
 }
 .btn-create-equipment:hover {
   background: #4338ca;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
 }
 
-.table-container { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; text-align: left; }
+.status-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
 
-th {
-  padding: 1rem 1.2rem;
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.status-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 20px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.status-count-chip .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dark-table-wrap {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow-x: auto;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+}
+
+.dark-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.79rem;
+  line-height: 1.2;
+  color: #334155;
+}
+
+.dark-table thead th {
+  text-align: left;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.58rem;
   font-weight: 800;
-  border-bottom: 2px solid #e2e8f0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
 }
 
-th.sortable-th {
+.dark-table thead th.text-right {
+  text-align: right;
+}
+
+.dark-table thead th.th-sortable {
   cursor: pointer;
   user-select: none;
-  transition: all 0.2s ease;
+  transition: color 0.15s, background-color 0.15s;
 }
-th.sortable-th:hover {
+
+.dark-table thead th.th-sortable:hover {
+  color: #475569;
   background: #eef2ff;
-  color: #4f46e5;
 }
-.sort-icon {
-  font-size: 0.7rem;
-  margin-left: 3px;
-  color: #6366f1;
+
+.dark-table thead th.sorted {
+  color: #4338ca;
+}
+
+.sort-arrow {
   display: inline-block;
+  margin-left: 0.15rem;
+  font-size: 0.6rem;
+  opacity: 0.5;
 }
 
-td { padding: 0.85rem 1.2rem; border-bottom: 1px solid #f1f5f9; font-size: 0.88rem; color: #334155; vertical-align: middle; }
+.dark-table thead th.sorted .sort-arrow {
+  opacity: 1;
+}
 
-.col-idx { color: #94a3b8; font-weight: 600; }
-.name-wrapper { display: flex; align-items: center; gap: 10px; }
-.type-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dark-table tbody td {
+  padding: 0.28rem 0.6rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.dark-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.dark-table tbody tr:nth-child(even) {
+  background: #fafbfd;
+}
+
+.dark-table tbody tr:hover {
+  background: #eef2ff;
+}
+
+.dark-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.dt-idx {
+  color: #94a3b8;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dt-cancha {
+  font-weight: 800;
+  color: #0f172a;
+  font-size: 0.82rem;
+}
+
+.name-wrapper { display: flex; align-items: center; gap: 0.45rem; }
+.type-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
 .short-badge {
   background: #f1f5f9;
   color: #0f172a;
   font-weight: 700;
-  font-size: 0.78rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 6px;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
   border: 1px solid #cbd5e1;
   font-family: monospace;
 }
 
 .type-badge {
   font-weight: 700;
-  font-size: 0.75rem;
-  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  padding: 0.1rem 0.42rem;
   border-radius: 6px;
   border: 1px solid;
   display: inline-block;
@@ -502,75 +644,70 @@ td { padding: 0.85rem 1.2rem; border-bottom: 1px solid #f1f5f9; font-size: 0.88r
   border: 1px solid #e2e8f0;
   color: #334155;
   font-weight: 700;
-  font-size: 0.76rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 6px;
+  font-size: 0.72rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 5px;
 }
 
-.desc-text {
-  max-width: 220px;
-  white-space: nowrap;
+.dt-comment {
+  max-width: 210px;
   overflow: hidden;
   text-overflow: ellipsis;
-  display: inline-block;
   color: #475569;
-  font-size: 0.82rem;
 }
 
-.status-pill {
-  display: inline-block;
-  padding: 0.25rem 0.65rem;
-  border-radius: 50px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  text-transform: uppercase;
+.dt-status {
+  font-weight: 700;
 }
-.operativo { background: #dcfce7; color: #166534; }
-.inoperativo { background: #fee2e2; color: #991b1b; }
-.stand_by { background: #fef3c7; color: #92400e; }
 
-.area-tag { font-size: 0.8rem; font-weight: 600; }
+.area-tag {
+  font-size: 0.76rem;
+  font-weight: 600;
+}
 .in-area { color: #4338ca; font-weight: 700; }
-.no-area { color: #94a3b8; font-style: italic; }
 
-.text-muted { color: #cbd5e1; font-style: italic; }
-.text-center { text-align: center; }
-
-.action-buttons-group {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
+.dt-muted {
+  color: #94a3b8;
+  font-style: italic;
 }
 
-.btn-outline-edit {
-  background: white;
-  border: 1px solid #cbd5e1;
-  padding: 0.35rem 0.7rem;
+.dt-actions {
+  text-align: right;
+}
+
+.dt-actions button {
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #475569;
+  border: 1px solid transparent;
+  background: transparent;
   cursor: pointer;
-  transition: all 0.2s;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+  font-size: 0.72rem;
+  transition: background-color 0.12s, border-color 0.12s;
 }
-.btn-outline-edit:hover { background: #4f46e5; color: white; border-color: #4f46e5; }
 
-.btn-outline-delete {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  padding: 0.35rem 0.6rem;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #dc2626;
-  cursor: pointer;
-  transition: all 0.2s;
+.dt-btn-edit:hover {
+  background: #e0e7ff;
+  border-color: #c7d2fe;
 }
-.btn-outline-delete:hover { background: #dc2626; color: white; }
+
+.dt-btn-hide:hover {
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+
+.empty-row {
+  text-align: center;
+  padding: 1.5rem !important;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .dark-table .col-optional { display: none; }
+  .dark-table thead th,
+  .dark-table tbody td { padding: 0.36rem 0.55rem; }
+}
 
 /* MODAL STYLES */
 .modal-backdrop {
