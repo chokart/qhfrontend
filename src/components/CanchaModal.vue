@@ -41,23 +41,18 @@
           </div>
         </div>
 
-        <!-- Asignación de Operadores (Máximo 2) -->
+        <!-- Operador Asignado (solo 1) -->
         <div class="form-group">
-          <label>Operadores Asignados (Máx. 2)</label>
-          <div class="form-row">
-            <select v-model="formData.operator1" class="form-control flex-1">
-              <option value="">Operador 1: Ninguno</option>
-              <option v-for="op in operatorOptions" :key="op.id" :value="op.name">
-                {{ op.code ? op.code + ' - ' + op.name : op.name }}
-              </option>
-            </select>
-            <select v-model="formData.operator2" class="form-control flex-1">
-              <option value="">Operador 2: Ninguno</option>
-              <option v-for="op in operatorOptions" :key="op.id" :value="op.name">
-                {{ op.code ? op.code + ' - ' + op.name : op.name }}
-              </option>
-            </select>
-          </div>
+          <label>Operador Asignado</label>
+          <select v-model="formData.operator" class="form-control">
+            <option value="">Sin operador</option>
+            <option v-for="op in operatorOptions" :key="op.id" :value="op.name">
+              {{ op.code ? op.code + ' - ' + op.name : op.name }}
+            </option>
+            <option v-if="unlistedOperator" :value="unlistedOperator">
+              {{ unlistedOperator }} (no está en la lista)
+            </option>
+          </select>
         </div>
 
         <div class="form-group">
@@ -97,9 +92,28 @@ const formData = reactive({
   comment: '',
   tractor1: '',
   tractor2: '',
-  operator1: '',
-  operator2: ''
+  operator: ''
 });
+
+// Valor de operador guardado que no coincide exactamente con la lista actual
+// (datos antiguos, nombre editado o varios operadores en un mismo texto).
+const unlistedOperator = computed(() => {
+  const value = (formData.operator || '').trim();
+  if (!value) return '';
+  const exists = operatorOptions.value.some(
+    op => (op.name || '').trim().toLowerCase() === value.toLowerCase()
+  );
+  return exists ? '' : value;
+});
+
+const resolveOperatorName = (rawName) => {
+  const raw = (rawName || '').trim();
+  if (!raw) return '';
+  const match = operatorOptions.value.find(
+    op => (op.name || '').trim().toLowerCase() === raw.toLowerCase()
+  );
+  return match ? match.name : raw;
+};
 
 const statusOptions = [
   'CICLONEANDO', 'POR_CICLONEAR', 'POR_COMPACTAR', 'COMPACTADO', 
@@ -125,6 +139,10 @@ const fetchOptions = async () => {
     ]);
     operatorOptions.value = ops.data;
     equipmentOptions.value = eqs.data;
+    // Si el operador ya cargado coincide con la lista, usar el nombre canónico
+    if (formData.operator) {
+      formData.operator = resolveOperatorName(formData.operator);
+    }
   } catch (e) { console.error(e); }
 };
 
@@ -141,10 +159,9 @@ watch(() => props.cancha, (newVal) => {
     formData.tractor1 = tractors[0] || '';
     formData.tractor2 = tractors[1] || '';
     
-    // Descomponer operadores asignados
-    const operators = (newVal.operatorName || '').split(',').map(s => s.trim()).filter(Boolean);
-    formData.operator1 = operators[0] || '';
-    formData.operator2 = operators[1] || '';
+    // Un solo operador por cancha: se conserva el texto completo
+    // (los nombres pueden incluir coma, p. ej. "APELLIDO, NOMBRE").
+    formData.operator = resolveOperatorName(newVal.operatorName);
   }
 }, { immediate: true });
 
@@ -155,14 +172,13 @@ const save = async () => {
   loading.value = true;
   try {
     const assignedEquipmentCombined = [formData.tractor1, formData.tractor2].filter(Boolean).join(', ');
-    const operatorNameCombined = [formData.operator1, formData.operator2].filter(Boolean).join(', ');
 
     const payload = {
       status: formData.status,
       currentHeight: formData.currentHeight,
       comment: formData.comment,
       assignedEquipment: assignedEquipmentCombined,
-      operatorName: operatorNameCombined
+      operatorName: formData.operator || ''
     };
 
     await api.put(`/api/v1/canchas/${props.cancha.id}`, payload);
