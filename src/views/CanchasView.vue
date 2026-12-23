@@ -77,20 +77,6 @@
           </div>
 
           <div class="toolbar-quick-actions">
-            <div class="view-mode-toggle" role="group" aria-label="Modo de vista">
-              <button
-                class="btn-view-mode"
-                :class="{ active: viewMode === 'table' }"
-                @click="viewMode = 'table'"
-                title="Vista de tabla"
-              >☰ Tabla</button>
-              <button
-                class="btn-view-mode"
-                :class="{ active: viewMode === 'cards' }"
-                @click="viewMode = 'cards'"
-                title="Vista de tarjetas"
-              >▦ Tarjetas</button>
-            </div>
             <button 
               class="btn-toggle-section" 
               :class="{ active: showSectionPrincipal }"
@@ -227,7 +213,7 @@
             </div>
 
             <!-- VISTA TABLA (Dique Principal) -->
-            <div v-if="filteredNiveles.length > 0 && viewMode === 'table'" class="dark-table-wrap">
+            <div v-if="filteredNiveles.length > 0" class="dark-table-wrap">
               <table class="dark-table">
                 <thead>
                   <tr>
@@ -257,16 +243,6 @@
               </table>
             </div>
 
-            <!-- GRILLA VERTICAL DE CANCHAS -->
-            <div v-else-if="filteredNiveles.length > 0" class="canchas-grid">
-              <CanchaCard 
-                v-for="cancha in filteredNiveles" 
-                :key="'n_'+cancha.id" 
-                :cancha="cancha" 
-                @edit="openModalNivel(cancha)"
-                @hide="toggleCanchaPrincipal(cancha.id)"
-              />
-            </div>
             <div v-else class="empty-section-msg">
               No hay canchas visibles en esta sección (ocultadas o filtradas).
             </div>
@@ -298,7 +274,7 @@
             </div>
 
             <!-- VISTA TABLA (Dique Lateral) -->
-            <div v-if="filteredCapas.length > 0 && viewMode === 'table'" class="dark-table-wrap">
+            <div v-if="filteredCapas.length > 0" class="dark-table-wrap">
               <table class="dark-table">
                 <thead>
                   <tr>
@@ -328,16 +304,6 @@
               </table>
             </div>
 
-            <!-- GRILLA VERTICAL DE CANCHAS -->
-            <div v-else-if="filteredCapas.length > 0" class="canchas-grid">
-              <CanchaCapaCard 
-                v-for="cancha in filteredCapas" 
-                :key="'c_'+cancha.id" 
-                :cancha="cancha" 
-                @edit="openModalCapa(cancha)"
-                @hide="toggleCanchaLateral(cancha.id)"
-              />
-            </div>
             <div v-else class="empty-section-msg">
               No hay canchas visibles en esta sección (ocultadas o filtradas).
             </div>
@@ -415,8 +381,6 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import api from '../api';
 import AppNavbar from '../components/AppNavbar.vue';
-import CanchaCard from '../components/CanchaCard.vue';
-import CanchaCapaCard from '../components/CanchaCapaCard.vue';
 import CanchaModal from '../components/CanchaModal.vue';
 import CanchaCapaModal from '../components/CanchaCapaModal.vue';
 import { generateCanchasPDF } from '../utils/reportGenerator';
@@ -437,7 +401,6 @@ const showVisibilityPanel = ref(false);
 const showSectionPrincipal = ref(true);
 const showSectionLateral = ref(true);
 const selectedStatusFilters = ref([]); // Lista de estados seleccionados (vacío = TODOS)
-const viewMode = ref('table'); // 'table' | 'cards'
 
 const formatHeight = (value) => {
   const n = Number(value);
@@ -499,7 +462,6 @@ const loadVisibilityPreferences = () => {
       if (Array.isArray(parsed.hiddenLateral)) hiddenLateralIds.value = new Set(parsed.hiddenLateral);
       if (typeof parsed.showPrincipal === 'boolean') showSectionPrincipal.value = parsed.showPrincipal;
       if (typeof parsed.showLateral === 'boolean') showSectionLateral.value = parsed.showLateral;
-      if (parsed.viewMode === 'table' || parsed.viewMode === 'cards') viewMode.value = parsed.viewMode;
       if (Array.isArray(parsed.statusFilters)) {
         selectedStatusFilters.value = parsed.statusFilters;
       } else if (typeof parsed.statusFilter === 'string' && parsed.statusFilter !== 'ALL') {
@@ -519,8 +481,7 @@ const saveVisibilityPreferences = () => {
       hiddenLateral: Array.from(hiddenLateralIds.value),
       showPrincipal: showSectionPrincipal.value,
       showLateral: showSectionLateral.value,
-      statusFilters: selectedStatusFilters.value,
-      viewMode: viewMode.value
+      statusFilters: selectedStatusFilters.value
     };
     localStorage.setItem('canchas_visibility_prefs', JSON.stringify(data));
   } catch (e) {
@@ -528,7 +489,7 @@ const saveVisibilityPreferences = () => {
   }
 };
 
-watch([showSectionPrincipal, showSectionLateral, selectedStatusFilters, viewMode], saveVisibilityPreferences, { deep: true });
+watch([showSectionPrincipal, showSectionLateral, selectedStatusFilters], saveVisibilityPreferences, { deep: true });
 
 const toggleCanchaPrincipal = (id) => {
   const newSet = new Set(hiddenPrincipalIds.value);
@@ -1022,39 +983,6 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
   flex-wrap: wrap;
 }
 
-/* Selector de modo de vista (Tabla / Tarjetas) */
-.view-mode-toggle {
-  display: inline-flex;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 2px;
-  gap: 2px;
-}
-
-.btn-view-mode {
-  border: none;
-  background: transparent;
-  color: #64748b;
-  padding: 0.32rem 0.7rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.18s;
-  white-space: nowrap;
-}
-
-.btn-view-mode:hover {
-  color: #334155;
-}
-
-.btn-view-mode.active {
-  background: #1e293b;
-  color: #f8fafc;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
-}
-
 .btn-toggle-section {
   background: #f8fafc;
   border: 1px solid #cbd5e1;
@@ -1361,22 +1289,6 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
   .dark-table .col-optional { display: none; }
   .dark-table thead th,
   .dark-table tbody td { padding: 0.36rem 0.55rem; }
-}
-
-/* Grilla vertical de canchas: 1 columna en móvil, 2 en tablet, 3 en escritorio */
-.canchas-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  align-items: stretch;
-}
-
-@media (min-width: 700px) {
-  .canchas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (min-width: 1100px) {
-  .canchas-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 768px) {
