@@ -47,8 +47,8 @@
             <th @click="sortBy('spccCode')" class="th-sortable col-optional" :class="{ sorted: sortKey === 'spccCode' }" title="Ordenar por código SPCC">
               SPCC <span class="sort-arrow">{{ getSortIcon('spccCode') }}</span>
             </th>
-            <th @click="sortBy('description')" class="th-sortable col-optional" :class="{ sorted: sortKey === 'description' }" title="Ordenar por descripción">
-              Descripción <span class="sort-arrow">{{ getSortIcon('description') }}</span>
+            <th @click="sortBy('comment')" class="th-sortable col-optional" :class="{ sorted: sortKey === 'comment' }" title="Ordenar por comentarios">
+              Comentarios <span class="sort-arrow">{{ getSortIcon('comment') }}</span>
             </th>
             <th @click="sortBy('status')" class="th-sortable" :class="{ sorted: sortKey === 'status' }" title="Ordenar por estado">
               Estado <span class="sort-arrow">{{ getSortIcon('status') }}</span>
@@ -90,8 +90,8 @@
               <span v-else class="dt-muted">—</span>
             </td>
 
-            <td class="col-optional dt-comment" :title="eq.description || ''">
-              <span v-if="eq.description">{{ eq.description }}</span>
+            <td class="col-optional dt-comment" :title="eq.comment || ''">
+              <span v-if="eq.comment">{{ eq.comment }}</span>
               <span v-else class="dt-muted">—</span>
             </td>
 
@@ -282,9 +282,9 @@ const sortedEquipment = computed(() => {
     } else if (sortKey.value === 'spccCode') {
       valA = (a.spccCode || '').toLowerCase();
       valB = (b.spccCode || '').toLowerCase();
-    } else if (sortKey.value === 'description') {
-      valA = (a.description || '').toLowerCase();
-      valB = (b.description || '').toLowerCase();
+    } else if (sortKey.value === 'comment') {
+      valA = (a.comment || '').toLowerCase();
+      valB = (b.comment || '').toLowerCase();
     } else if (sortKey.value === 'status') {
       valA = (a.status || '').toLowerCase();
       valB = (b.status || '').toLowerCase();
