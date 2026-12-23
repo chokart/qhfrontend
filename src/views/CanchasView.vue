@@ -77,6 +77,20 @@
           </div>
 
           <div class="toolbar-quick-actions">
+            <div class="view-mode-toggle" role="group" aria-label="Modo de vista">
+              <button
+                class="btn-view-mode"
+                :class="{ active: viewMode === 'table' }"
+                @click="viewMode = 'table'"
+                title="Vista de tabla"
+              >☰ Tabla</button>
+              <button
+                class="btn-view-mode"
+                :class="{ active: viewMode === 'cards' }"
+                @click="viewMode = 'cards'"
+                title="Vista de tarjetas"
+              >▦ Tarjetas</button>
+            </div>
             <button 
               class="btn-toggle-section" 
               :class="{ active: showSectionPrincipal }"
@@ -212,8 +226,39 @@
               </div>
             </div>
 
+            <!-- VISTA TABLA (Dique Principal) -->
+            <div v-if="filteredNiveles.length > 0 && viewMode === 'table'" class="dark-table-wrap">
+              <table class="dark-table">
+                <thead>
+                  <tr>
+                    <th>Cancha</th>
+                    <th>Estado</th>
+                    <th>Nivel</th>
+                    <th>Operador</th>
+                    <th class="col-optional">Tractores</th>
+                    <th class="col-optional">Comentario</th>
+                    <th class="text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="cancha in filteredNiveles" :key="'tn_'+cancha.id" @click="openModalNivel(cancha)">
+                    <td class="dt-cancha">#{{ cancha.number }}</td>
+                    <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
+                    <td class="dt-level">{{ formatHeight(cancha.currentHeight) }}</td>
+                    <td :class="{ 'dt-muted': !cancha.operatorName }">{{ cancha.operatorName || 'Sin asignar' }}</td>
+                    <td class="col-optional" :class="{ 'dt-muted': !cancha.assignedEquipment }">{{ cancha.assignedEquipment || '—' }}</td>
+                    <td class="col-optional dt-comment" :title="cancha.comment || ''" :class="{ 'dt-muted': !cancha.comment }">{{ cancha.comment || '—' }}</td>
+                    <td class="dt-actions">
+                      <button class="dt-btn-edit" @click.stop="openModalNivel(cancha)" title="Editar">✏️</button>
+                      <button class="dt-btn-hide" @click.stop="toggleCanchaPrincipal(cancha.id)" title="Ocultar">🙈</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
             <!-- GRILLA VERTICAL DE CANCHAS -->
-            <div v-if="filteredNiveles.length > 0" class="canchas-grid">
+            <div v-else-if="filteredNiveles.length > 0" class="canchas-grid">
               <CanchaCard 
                 v-for="cancha in filteredNiveles" 
                 :key="'n_'+cancha.id" 
@@ -252,8 +297,39 @@
               </div>
             </div>
 
+            <!-- VISTA TABLA (Dique Lateral) -->
+            <div v-if="filteredCapas.length > 0 && viewMode === 'table'" class="dark-table-wrap">
+              <table class="dark-table">
+                <thead>
+                  <tr>
+                    <th>Cancha</th>
+                    <th>Estado</th>
+                    <th>Nivel</th>
+                    <th>Operador</th>
+                    <th class="col-optional">Tractores</th>
+                    <th class="col-optional">Comentario</th>
+                    <th class="text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="cancha in filteredCapas" :key="'tc_'+cancha.id" @click="openModalCapa(cancha)">
+                    <td class="dt-cancha">#{{ cancha.number }}</td>
+                    <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
+                    <td class="dt-level">Capa {{ cancha.currentCapa }}</td>
+                    <td :class="{ 'dt-muted': !cancha.operatorName }">{{ cancha.operatorName || 'Sin asignar' }}</td>
+                    <td class="col-optional" :class="{ 'dt-muted': !cancha.assignedEquipment }">{{ cancha.assignedEquipment || '—' }}</td>
+                    <td class="col-optional dt-comment" :title="cancha.comment || ''" :class="{ 'dt-muted': !cancha.comment }">{{ cancha.comment || '—' }}</td>
+                    <td class="dt-actions">
+                      <button class="dt-btn-edit" @click.stop="openModalCapa(cancha)" title="Editar">✏️</button>
+                      <button class="dt-btn-hide" @click.stop="toggleCanchaLateral(cancha.id)" title="Ocultar">🙈</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
             <!-- GRILLA VERTICAL DE CANCHAS -->
-            <div v-if="filteredCapas.length > 0" class="canchas-grid">
+            <div v-else-if="filteredCapas.length > 0" class="canchas-grid">
               <CanchaCapaCard 
                 v-for="cancha in filteredCapas" 
                 :key="'c_'+cancha.id" 
@@ -361,6 +437,12 @@ const showVisibilityPanel = ref(false);
 const showSectionPrincipal = ref(true);
 const showSectionLateral = ref(true);
 const selectedStatusFilters = ref([]); // Lista de estados seleccionados (vacío = TODOS)
+const viewMode = ref('table'); // 'table' | 'cards'
+
+const formatHeight = (value) => {
+  const n = Number(value);
+  return value === null || value === undefined || isNaN(n) ? '-- m' : `${n.toFixed(2)} m`;
+};
 
 const hiddenPrincipalIds = ref(new Set());
 const hiddenLateralIds = ref(new Set());
@@ -417,6 +499,7 @@ const loadVisibilityPreferences = () => {
       if (Array.isArray(parsed.hiddenLateral)) hiddenLateralIds.value = new Set(parsed.hiddenLateral);
       if (typeof parsed.showPrincipal === 'boolean') showSectionPrincipal.value = parsed.showPrincipal;
       if (typeof parsed.showLateral === 'boolean') showSectionLateral.value = parsed.showLateral;
+      if (parsed.viewMode === 'table' || parsed.viewMode === 'cards') viewMode.value = parsed.viewMode;
       if (Array.isArray(parsed.statusFilters)) {
         selectedStatusFilters.value = parsed.statusFilters;
       } else if (typeof parsed.statusFilter === 'string' && parsed.statusFilter !== 'ALL') {
@@ -436,7 +519,8 @@ const saveVisibilityPreferences = () => {
       hiddenLateral: Array.from(hiddenLateralIds.value),
       showPrincipal: showSectionPrincipal.value,
       showLateral: showSectionLateral.value,
-      statusFilters: selectedStatusFilters.value
+      statusFilters: selectedStatusFilters.value,
+      viewMode: viewMode.value
     };
     localStorage.setItem('canchas_visibility_prefs', JSON.stringify(data));
   } catch (e) {
@@ -444,7 +528,7 @@ const saveVisibilityPreferences = () => {
   }
 };
 
-watch([showSectionPrincipal, showSectionLateral, selectedStatusFilters], saveVisibilityPreferences, { deep: true });
+watch([showSectionPrincipal, showSectionLateral, selectedStatusFilters, viewMode], saveVisibilityPreferences, { deep: true });
 
 const toggleCanchaPrincipal = (id) => {
   const newSet = new Set(hiddenPrincipalIds.value);
@@ -938,6 +1022,39 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
   flex-wrap: wrap;
 }
 
+/* Selector de modo de vista (Tabla / Tarjetas) */
+.view-mode-toggle {
+  display: inline-flex;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.btn-view-mode {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding: 0.32rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s;
+  white-space: nowrap;
+}
+
+.btn-view-mode:hover {
+  color: #334155;
+}
+
+.btn-view-mode.active {
+  background: #1e293b;
+  color: #f8fafc;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+}
+
 .btn-toggle-section {
   background: #f8fafc;
   border: 1px solid #cbd5e1;
@@ -1131,6 +1248,119 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+/* Tabla oscura estilo historial */
+.dark-table-wrap {
+  background: #171a24;
+  border: 1px solid #252a3a;
+  border-radius: 14px;
+  overflow-x: auto;
+  box-shadow: 0 6px 20px -10px rgba(2, 6, 23, 0.55);
+}
+
+.dark-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  color: #cbd5e1;
+}
+
+.dark-table thead th {
+  text-align: left;
+  padding: 0.7rem 1rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7c8aa3;
+  background: #131620;
+  border-bottom: 1px solid #252a3a;
+  white-space: nowrap;
+}
+
+.dark-table tbody td {
+  padding: 0.72rem 1rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.dark-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.dark-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.dark-table tbody tr:hover {
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.dark-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.dt-cancha {
+  font-weight: 800;
+  color: #f1f5f9;
+  font-size: 0.95rem;
+}
+
+.dt-status {
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.dt-level {
+  font-weight: 700;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dt-muted {
+  color: #64748b;
+  font-style: italic;
+}
+
+.dt-comment {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fbbf24;
+}
+
+.dt-actions {
+  text-align: right;
+}
+
+.dt-actions button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.82rem;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.dt-btn-edit:hover {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.dt-btn-hide:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+@media (max-width: 860px) {
+  .dark-table .col-optional { display: none; }
+  .dark-table thead th,
+  .dark-table tbody td { padding: 0.65rem 0.7rem; }
 }
 
 /* Grilla vertical de canchas: 1 columna en móvil, 2 en tablet, 3 en escritorio */
