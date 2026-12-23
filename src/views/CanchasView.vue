@@ -133,7 +133,7 @@
                   <tr v-for="cancha in sortedCapas" :key="'tc_'+cancha.id" @click="openModalCapa(cancha)">
                     <td class="dt-cancha">#{{ cancha.number }}</td>
                     <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
-                    <td class="dt-level">Capa {{ cancha.currentCapa }}</td>
+                    <td class="dt-level" :class="{ 'dt-muted': !cancha.currentCapa }">Capa {{ cancha.currentCapa ?? '—' }}</td>
                     <td :class="{ 'dt-muted': !cancha.operatorName }">{{ cancha.operatorName || 'Sin asignar' }}</td>
                     <td class="col-optional dt-comment" :title="cancha.comment || ''" :class="{ 'dt-muted': !cancha.comment }">{{ cancha.comment || '—' }}</td>
                     <td class="dt-actions">

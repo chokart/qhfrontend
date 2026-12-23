@@ -113,8 +113,8 @@ onMounted(fetchOptions);
 
 watch(() => props.cancha, (newVal) => {
   if (newVal) {
-    formData.status = newVal.status;
-    formData.currentCapa = newVal.currentCapa;
+    formData.status = newVal.status || '';
+    formData.currentCapa = newVal.currentCapa ?? 1;
     formData.comment = newVal.comment || '';
     
     // Un solo operador por cancha: se conserva el texto completo
