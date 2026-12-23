@@ -232,16 +232,6 @@
               </div>
             </div>
 
-            <!-- PLANO A ESCALA DE TUBERÍAS (DIQUE PRINCIPAL - SUPERIOR 4.0 KM x 0.5 KM) -->
-            <div class="pipes-canvas-section">
-              <DiquePipesCanvas 
-                title="Lienzo de Tuberías (Superior) - Dique Principal"
-                storageKey="dique_principal_pipes_top"
-                :canchasNiveles="canchasNiveles"
-                @selectCancha="handleCanchaSelectedFromCanvas"
-              />
-            </div>
-
             <!-- VISTA DE TARJETAS PARALELAS -->
             <div v-if="viewMode === 'cards'" class="parallel-container">
               <div v-if="filteredNiveles.length > 0" class="canchas-parallel">
@@ -323,16 +313,6 @@
                 No hay canchas visibles en esta sección (ocultadas o filtradas).
               </div>
             </div>
-
-            <!-- PLANO A ESCALA DE TUBERÍAS (DIQUE PRINCIPAL - INFERIOR 4.0 KM x 0.5 KM) -->
-            <div class="pipes-canvas-section" style="margin-top: 0.25rem;">
-              <DiquePipesCanvas 
-                title="Lienzo de Tuberías (Inferior) - Dique Principal"
-                storageKey="dique_principal_pipes_bottom"
-                :canchasNiveles="canchasNiveles"
-                @selectCancha="handleCanchaSelectedFromCanvas"
-              />
-            </div>
           </div>
         </transition>
 
@@ -358,16 +338,6 @@
                   <b>{{ item.count }}</b> {{ formatStatusText(item.status) }}
                 </span>
               </div>
-            </div>
-
-            <!-- PLANO A ESCALA DE TUBERÍAS (DIQUE LATERAL - SUPERIOR 4.0 KM x 0.5 KM) -->
-            <div class="pipes-canvas-section" style="margin-top: 0.25rem;">
-              <DiquePipesCanvas 
-                title="Lienzo de Tuberías (Superior) - Dique Lateral"
-                storageKey="dique_lateral_pipes_top"
-                :canchasNiveles="canchasCapas"
-                @selectCancha="handleCanchaSelectedFromCanvas"
-              />
             </div>
 
             <!-- VISTA DE TARJETAS PARALELAS -->
@@ -451,16 +421,6 @@
                 No hay canchas visibles en esta sección (ocultadas o filtradas).
               </div>
             </div>
-
-            <!-- PLANO A ESCALA DE TUBERÍAS (DIQUE LATERAL - INFERIOR 4.0 KM x 0.5 KM) -->
-            <div class="pipes-canvas-section" style="margin-top: 0.25rem;">
-              <DiquePipesCanvas 
-                title="Lienzo de Tuberías (Inferior) - Dique Lateral"
-                storageKey="dique_lateral_pipes_bottom"
-                :canchasNiveles="canchasCapas"
-                @selectCancha="handleCanchaSelectedFromCanvas"
-              />
-            </div>
           </div>
         </transition>
       </div>
@@ -539,7 +499,6 @@ import CanchaCard from '../components/CanchaCard.vue';
 import CanchaCapaCard from '../components/CanchaCapaCard.vue';
 import CanchaModal from '../components/CanchaModal.vue';
 import CanchaCapaModal from '../components/CanchaCapaModal.vue';
-import DiquePipesCanvas from '../components/DiquePipesCanvas.vue';
 import { generateCanchasPDF } from '../utils/reportGenerator';
 import { getStatusColor, formatStatusText, getStatusShortText } from '../utils/canchaColors';
 
@@ -552,16 +511,6 @@ const selectedCanchaNivel = ref(null);
 
 const showModalCapa = ref(false);
 const selectedCanchaCapa = ref(null);
-
-// Plano a escala de tuberías (Dique Principal 4 km x 0.5 km)
-const showPipesCanvasPrincipal = ref(true);
-
-const handleCanchaSelectedFromCanvas = (canchaId) => {
-  const cancha = canchasNiveles.value.find(c => c.id === canchaId);
-  if (cancha) {
-    openModalNivel(cancha);
-  }
-};
 
 // Modo de Vista ('cards' | 'list')
 const viewMode = ref('cards');
