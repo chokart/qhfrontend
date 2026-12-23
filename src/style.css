@@ -33,6 +33,33 @@ body {
   background-color: var(--bg-light);
 }
 
+/* Barra lateral fija: desplazar el contenido de las vistas (excepto Login) */
+@media (min-width: 901px) {
+  .admin-panel,
+  .user-dashboard,
+  .canchas-view,
+  .satellite-view,
+  .reporte-view,
+  .personal-page,
+  .user-management-view {
+    padding-left: 240px;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-panel,
+  .user-dashboard,
+  .canchas-view,
+  .satellite-view,
+  .reporte-view,
+  .personal-page,
+  .user-management-view {
+    padding-top: 56px;
+    box-sizing: border-box;
+  }
+}
+
 #app {
   width: 100%;
   margin: 0;

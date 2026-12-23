@@ -1,33 +1,34 @@
 <template>
-  <nav class="app-navbar">
-    <div class="navbar-top-row">
-      <div class="navbar-brand" @click="navigateToHome">
-        <div class="brand-icon">🚜</div>
-        <div class="brand-text">
-          <span class="brand-title">QH RELAVERA</span>
-          <span class="brand-subtitle">Gestión Operacional</span>
-        </div>
-      </div>
+  <button
+    v-if="!mobileOpen"
+    class="sidebar-toggle"
+    @click="mobileOpen = true"
+    aria-label="Abrir menú de navegación"
+    title="Menú"
+  >
+    ☰
+  </button>
 
-      <div class="navbar-user">
-        <div class="user-badge">
-          <span class="user-avatar">👤</span>
-          <div class="user-details">
-            <span class="user-name">{{ authStore.username || 'Usuario' }}</span>
-            <span class="role-chip" :class="authStore.role ? authStore.role.toLowerCase() : 'user'">
-              {{ authStore.role || 'USER' }}
-            </span>
-          </div>
-        </div>
+  <div v-if="mobileOpen" class="sidebar-overlay" @click="mobileOpen = false"></div>
 
-        <button @click="handleLogout" class="btn-logout" title="Cerrar Sesión">
-          <span class="logout-icon">🚪</span>
-          <span class="logout-text">Salir</span>
-        </button>
+  <aside class="app-sidebar" :class="{ open: mobileOpen }">
+    <button
+      v-if="mobileOpen"
+      class="sidebar-close"
+      @click="mobileOpen = false"
+      aria-label="Cerrar menú"
+      title="Cerrar"
+    >✕</button>
+
+    <div class="sidebar-brand" @click="navigateToHome">
+      <div class="brand-icon">🚜</div>
+      <div class="brand-text">
+        <span class="brand-title">QH RELAVERA</span>
+        <span class="brand-subtitle">Gestión Operacional</span>
       </div>
     </div>
 
-    <div class="navbar-links">
+    <nav class="sidebar-links">
       <router-link :to="homePath" class="nav-item" :class="{ active: isHomeActive }">
         <span class="nav-icon">🚜</span>
         <span class="nav-label">Equipos</span>
@@ -57,18 +58,37 @@
         <span class="nav-icon">👤</span>
         <span class="nav-label">Usuarios</span>
       </router-link>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <span class="user-avatar">👤</span>
+        <div class="user-details">
+          <span class="user-name">{{ authStore.username || 'Usuario' }}</span>
+          <span class="role-chip" :class="authStore.role ? authStore.role.toLowerCase() : 'user'">
+            {{ authStore.role || 'USER' }}
+          </span>
+        </div>
+      </div>
+
+      <button @click="handleLogout" class="btn-logout" title="Cerrar Sesión">
+        <span class="logout-icon">🚪</span>
+        <span class="logout-text">Cerrar Sesión</span>
+      </button>
     </div>
-  </nav>
+  </aside>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import { useRouter, useRoute } from 'vue-router';
 
 const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();
+
+const mobileOpen = ref(false);
 
 const homePath = computed(() => {
   return authStore.isAdmin ? '/admin' : '/';
@@ -79,60 +99,68 @@ const isHomeActive = computed(() => {
 });
 
 const navigateToHome = () => {
+  mobileOpen.value = false;
   router.push(homePath.value);
 };
 
 const handleLogout = () => {
+  mobileOpen.value = false;
   authStore.logout();
   router.push('/login');
 };
+
+// Cerrar el menú móvil al cambiar de ruta
+watch(() => route.path, () => {
+  mobileOpen.value = false;
+});
 </script>
 
 <style scoped>
-.app-navbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #ffffff;
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  position: sticky;
+.app-sidebar {
+  position: fixed;
   top: 0;
-  z-index: 1000;
-  margin-bottom: 1.5rem;
-}
-
-.navbar-top-row {
+  left: 0;
+  bottom: 0;
+  width: 240px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 1rem;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: 2px 0 12px rgba(15, 23, 42, 0.05);
+  padding: 1rem 0.85rem;
+  z-index: 1100;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
-.navbar-brand {
+.sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   cursor: pointer;
   user-select: none;
+  padding: 0.35rem 0.3rem 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .brand-icon {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   background: #f1f5f9;
-  padding: 0.35rem 0.5rem;
+  padding: 0.3rem 0.45rem;
   border-radius: 10px;
   border: 1px solid #cbd5e1;
+  flex-shrink: 0;
 }
 
 .brand-text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .brand-title {
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.02em;
@@ -140,40 +168,37 @@ const handleLogout = () => {
 }
 
 .brand-subtitle {
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   font-weight: 600;
   color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  margin-top: 0.15rem;
 }
 
-.navbar-links {
+.sidebar-links {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #f8fafc;
-  padding: 0.35rem;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.55rem 1rem;
-  border-radius: 8px;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9px;
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 600;
   color: #475569;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
   white-space: nowrap;
 }
 
 .nav-item:hover {
   color: #1e293b;
-  background: #ffffff;
+  background: #f1f5f9;
 }
 
 .nav-item.active {
@@ -183,49 +208,63 @@ const handleLogout = () => {
 }
 
 .nav-icon {
-  font-size: 1rem;
+  font-size: 1.05rem;
+  width: 1.4rem;
+  text-align: center;
+  flex-shrink: 0;
 }
 
-.navbar-user {
+.sidebar-footer {
+  margin-top: auto;
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #f1f5f9;
 }
 
 .user-badge {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
   background: #f8fafc;
-  padding: 0.35rem 0.85rem;
-  border-radius: 30px;
+  padding: 0.5rem 0.65rem;
+  border-radius: 12px;
   border: 1px solid #e2e8f0;
+  min-width: 0;
 }
 
 .user-avatar {
-  font-size: 1rem;
+  font-size: 0.95rem;
+  flex-shrink: 0;
 }
 
 .user-details {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
 }
 
 .user-name {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: #1e293b;
-  line-height: 1.1;
+  line-height: 1.15;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .role-chip {
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   font-weight: 800;
   text-transform: uppercase;
-  padding: 0.1rem 0.35rem;
+  padding: 0.08rem 0.32rem;
   border-radius: 4px;
   letter-spacing: 0.04em;
+  margin-top: 0.15rem;
 }
 
 .role-chip.admin {
@@ -256,16 +295,18 @@ const handleLogout = () => {
 .btn-logout {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 0.4rem;
   background: #fef2f2;
   color: #dc2626;
   border: 1px solid #fecaca;
-  padding: 0.5rem 0.85rem;
-  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
   font-weight: 700;
   font-size: 0.82rem;
   cursor: pointer;
   transition: all 0.2s ease;
+  width: 100%;
 }
 
 .btn-logout:hover {
@@ -274,56 +315,72 @@ const handleLogout = () => {
   border-color: #dc2626;
 }
 
-@media (max-width: 900px) {
-  .app-navbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-  }
-
-  .navbar-top-row {
-    width: 100%;
-  }
-
-  .navbar-links {
-    width: 100%;
-    justify-content: flex-start;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 0.25rem;
-  }
-
-  .nav-item {
-    padding: 0.45rem 0.75rem;
-    font-size: 0.85rem;
-    flex-shrink: 0;
-  }
-
-  .logout-text {
-    display: none;
-  }
+/* Botón hamburguesa, cierre y overlay solo en móvil/tablet */
+.sidebar-toggle,
+.sidebar-close,
+.sidebar-overlay {
+  display: none;
 }
 
-@media (max-width: 480px) {
-  .brand-icon {
-    font-size: 1.4rem;
-    padding: 0.25rem 0.4rem;
+@media (max-width: 900px) {
+  .app-sidebar {
+    transform: translateX(-105%);
+    transition: transform 0.25s ease;
+    width: 250px;
   }
-  .brand-title {
-    font-size: 0.98rem;
+
+  .app-sidebar.open {
+    transform: translateX(0);
   }
-  .brand-subtitle {
-    font-size: 0.62rem;
+
+  .sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 0.65rem;
+    left: 0.65rem;
+    z-index: 1200;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
   }
-  .user-badge {
-    padding: 0.25rem 0.6rem;
+
+  .sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 0.8rem;
+    right: 0.6rem;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.85rem;
+    cursor: pointer;
+    z-index: 2;
   }
-  .user-name {
-    font-size: 0.78rem;
+
+  .sidebar-brand {
+    padding-right: 2rem;
   }
-  .role-chip {
-    font-size: 0.58rem;
+
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 1050;
   }
 }
 </style>
