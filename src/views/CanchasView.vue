@@ -1250,53 +1250,54 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
   flex-shrink: 0;
 }
 
-/* Tabla oscura estilo historial */
+/* Tabla compacta estilo historial (tema claro, muchas filas visibles) */
 .dark-table-wrap {
-  background: #171a24;
-  border: 1px solid #252a3a;
-  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
   overflow-x: auto;
-  box-shadow: 0 6px 20px -10px rgba(2, 6, 23, 0.55);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
 }
 
 .dark-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
-  color: #cbd5e1;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  color: #334155;
 }
 
 .dark-table thead th {
   text-align: left;
-  padding: 0.7rem 1rem;
-  font-size: 0.68rem;
+  padding: 0.42rem 0.75rem;
+  font-size: 0.62rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #7c8aa3;
-  background: #131620;
-  border-bottom: 1px solid #252a3a;
+  color: #94a3b8;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
 }
 
 .dark-table tbody td {
-  padding: 0.72rem 1rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  padding: 0.38rem 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
   white-space: nowrap;
 }
 
 .dark-table tbody tr {
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.12s;
 }
 
 .dark-table tbody tr:nth-child(even) {
-  background: rgba(255, 255, 255, 0.018);
+  background: #fafbfd;
 }
 
 .dark-table tbody tr:hover {
-  background: rgba(99, 102, 241, 0.12);
+  background: #eef2ff;
 }
 
 .dark-table tbody tr:last-child td {
@@ -1305,31 +1306,30 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
 
 .dt-cancha {
   font-weight: 800;
-  color: #f1f5f9;
-  font-size: 0.95rem;
+  color: #0f172a;
+  font-size: 0.86rem;
 }
 
 .dt-status {
-  font-weight: 800;
-  letter-spacing: 0.01em;
+  font-weight: 700;
 }
 
 .dt-level {
-  font-weight: 700;
-  color: #e2e8f0;
+  font-weight: 600;
+  color: #334155;
   font-variant-numeric: tabular-nums;
 }
 
 .dt-muted {
-  color: #64748b;
+  color: #94a3b8;
   font-style: italic;
 }
 
 .dt-comment {
-  max-width: 240px;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #fbbf24;
+  color: #b45309;
 }
 
 .dt-actions {
@@ -1337,30 +1337,30 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
 }
 
 .dt-actions button {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
-  font-size: 0.82rem;
-  transition: background-color 0.15s, border-color 0.15s;
+  font-size: 0.72rem;
+  transition: background-color 0.12s, border-color 0.12s;
 }
 
 .dt-btn-edit:hover {
-  background: rgba(99, 102, 241, 0.2);
-  border-color: rgba(99, 102, 241, 0.4);
+  background: #e0e7ff;
+  border-color: #c7d2fe;
 }
 
 .dt-btn-hide:hover {
-  background: rgba(239, 68, 68, 0.18);
-  border-color: rgba(239, 68, 68, 0.35);
+  background: #fee2e2;
+  border-color: #fecaca;
 }
 
 @media (max-width: 860px) {
   .dark-table .col-optional { display: none; }
   .dark-table thead th,
-  .dark-table tbody td { padding: 0.65rem 0.7rem; }
+  .dark-table tbody td { padding: 0.36rem 0.55rem; }
 }
 
 /* Grilla vertical de canchas: 1 columna en móvil, 2 en tablet, 3 en escritorio */
