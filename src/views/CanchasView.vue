@@ -59,17 +59,17 @@
               <table class="dark-table">
                 <thead>
                   <tr>
-                    <th>Cancha</th>
-                    <th>Estado</th>
-                    <th>Nivel</th>
-                    <th>Operador</th>
-                    <th class="col-optional">Tractores</th>
-                    <th class="col-optional">Comentario</th>
+                    <th class="th-sortable" :class="sortClass('number')" @click="toggleSort('number')">Cancha <span class="sort-arrow">{{ sortArrow('number') }}</span></th>
+                    <th class="th-sortable" :class="sortClass('status')" @click="toggleSort('status')">Estado <span class="sort-arrow">{{ sortArrow('status') }}</span></th>
+                    <th class="th-sortable" :class="sortClass('level')" @click="toggleSort('level')">Nivel <span class="sort-arrow">{{ sortArrow('level') }}</span></th>
+                    <th class="th-sortable" :class="sortClass('operatorName')" @click="toggleSort('operatorName')">Operador <span class="sort-arrow">{{ sortArrow('operatorName') }}</span></th>
+                    <th class="th-sortable col-optional" :class="sortClass('assignedEquipment')" @click="toggleSort('assignedEquipment')">Tractores <span class="sort-arrow">{{ sortArrow('assignedEquipment') }}</span></th>
+                    <th class="th-sortable col-optional" :class="sortClass('comment')" @click="toggleSort('comment')">Comentario <span class="sort-arrow">{{ sortArrow('comment') }}</span></th>
                     <th class="text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="cancha in filteredNiveles" :key="'tn_'+cancha.id" @click="openModalNivel(cancha)">
+                  <tr v-for="cancha in sortedNiveles" :key="'tn_'+cancha.id" @click="openModalNivel(cancha)">
                     <td class="dt-cancha">#{{ cancha.number }}</td>
                     <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
                     <td class="dt-level">{{ formatHeight(cancha.currentHeight) }}</td>
@@ -123,17 +123,17 @@
               <table class="dark-table">
                 <thead>
                   <tr>
-                    <th>Cancha</th>
-                    <th>Estado</th>
-                    <th>Nivel</th>
-                    <th>Operador</th>
-                    <th class="col-optional">Tractores</th>
-                    <th class="col-optional">Comentario</th>
+                    <th class="th-sortable" :class="sortClass('number')" @click="toggleSort('number')">Cancha <span class="sort-arrow">{{ sortArrow('number') }}</span></th>
+                    <th class="th-sortable" :class="sortClass('status')" @click="toggleSort('status')">Estado <span class="sort-arrow">{{ sortArrow('status') }}</span></th>
+                    <th class="th-sortable" :class="sortClass('level')" @click="toggleSort('level')">Nivel <span class="sort-arrow">{{ sortArrow('level') }}</span></th>
+                    <th class="th-sortable" :class="sortClass('operatorName')" @click="toggleSort('operatorName')">Operador <span class="sort-arrow">{{ sortArrow('operatorName') }}</span></th>
+                    <th class="th-sortable col-optional" :class="sortClass('assignedEquipment')" @click="toggleSort('assignedEquipment')">Tractores <span class="sort-arrow">{{ sortArrow('assignedEquipment') }}</span></th>
+                    <th class="th-sortable col-optional" :class="sortClass('comment')" @click="toggleSort('comment')">Comentario <span class="sort-arrow">{{ sortArrow('comment') }}</span></th>
                     <th class="text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="cancha in filteredCapas" :key="'tc_'+cancha.id" @click="openModalCapa(cancha)">
+                  <tr v-for="cancha in sortedCapas" :key="'tc_'+cancha.id" @click="openModalCapa(cancha)">
                     <td class="dt-cancha">#{{ cancha.number }}</td>
                     <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
                     <td class="dt-level">Capa {{ cancha.currentCapa }}</td>
@@ -402,6 +402,54 @@ const filteredCapas = computed(() => {
     return notHidden && matchesStatus;
   });
 });
+
+// Ordenamiento por columnas (clic en la cabecera)
+const sortKey = ref('number');
+const sortDir = ref('asc');
+
+const toggleSort = (key) => {
+  if (sortKey.value === key) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortKey.value = key;
+    sortDir.value = 'asc';
+  }
+};
+
+const sortClass = (key) => ({
+  sorted: sortKey.value === key,
+  'sort-asc': sortKey.value === key && sortDir.value === 'asc',
+  'sort-desc': sortKey.value === key && sortDir.value === 'desc'
+});
+
+const sortArrow = (key) => {
+  if (sortKey.value !== key) return '↕';
+  return sortDir.value === 'asc' ? '▲' : '▼';
+};
+
+const sortList = (list, isNiveles) => {
+  const key = sortKey.value;
+  const dir = sortDir.value === 'asc' ? 1 : -1;
+  return [...list].sort((a, b) => {
+    if (key === 'level') {
+      const va = Number(isNiveles ? a.currentHeight : a.currentCapa) || 0;
+      const vb = Number(isNiveles ? b.currentHeight : b.currentCapa) || 0;
+      return (va - vb) * dir;
+    }
+    if (key === 'number') {
+      return ((Number(a.number) || 0) - (Number(b.number) || 0)) * dir;
+    }
+    const va = (a[key] ?? '').toString().toLowerCase();
+    const vb = (b[key] ?? '').toString().toLowerCase();
+    // Los vacíos siempre al final, sin importar la dirección
+    if (!va && vb) return 1;
+    if (va && !vb) return -1;
+    return va.localeCompare(vb, 'es') * dir;
+  });
+};
+
+const sortedNiveles = computed(() => sortList(filteredNiveles.value, true));
+const sortedCapas = computed(() => sortList(filteredCapas.value, false));
 
 const downloadReport = () => {
   if (esPrincipal.value) generateCanchasPDF(filteredNiveles.value, []);
@@ -1064,6 +1112,32 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
   background: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
+}
+
+.dark-table thead th.th-sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.dark-table thead th.th-sortable:hover {
+  color: #475569;
+  background: #eef2ff;
+}
+
+.dark-table thead th.sorted {
+  color: #4338ca;
+}
+
+.sort-arrow {
+  display: inline-block;
+  margin-left: 0.15rem;
+  font-size: 0.6rem;
+  opacity: 0.5;
+}
+
+.dark-table thead th.sorted .sort-arrow {
+  opacity: 1;
 }
 
 .dark-table tbody td {
