@@ -1,21 +1,47 @@
 <template>
   <div class="equipment-map-wrapper">
-    <!-- Panel de Control y Filtros Superior (Fuera del Mapa) -->
+    <!-- Panel de Control y Filtros Superior (Compacto) -->
     <div class="filter-toolbar-card">
       <div class="toolbar-header">
         <div class="toolbar-title">
           <span class="title-icon">🎯</span>
-          <div>
-            <h3>Filtros y Control de Equipos</h3>
-            <span class="counter-badge">
-              Mostrando <b>{{ filteredEquipment.length }}</b> de {{ equipmentList.length }} equipos
-            </span>
+          <h3>Filtros</h3>
+          <span class="counter-badge">
+            <b>{{ filteredEquipment.length }}</b> / {{ equipmentList.length }}
+          </span>
+        </div>
+
+        <!-- Controles inline (Búsqueda, Estado, Ubicador) -->
+        <div class="toolbar-inline-filters">
+          <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input 
+              type="text" 
+              v-model="searchQuery" 
+              placeholder="Buscar equipo, código..." 
+              class="search-input"
+            />
+            <button v-if="searchQuery" @click="searchQuery = ''" class="btn-clear-search">✕</button>
           </div>
+
+          <select v-model="statusFilter" class="select-input" title="Estado de operación">
+            <option value="ALL">Todos los estados</option>
+            <option value="OPERATIVO">🟢 Operativo</option>
+            <option value="STAND_BY">🟡 Stand By</option>
+            <option value="INOPERATIVO">🔴 Inoperativo</option>
+          </select>
+
+          <select v-if="viewMode === 'MAP'" v-model="selectedEquipmentId" class="select-input highlight-select" title="Enfocar equipo en mapa">
+            <option :value="null">-- Enfocar en Mapa --</option>
+            <option v-for="eq in filteredEquipment" :key="eq.id" :value="eq.id">
+              {{ eq.shortCode ? eq.shortCode + ' - ' : '' }}{{ eq.name }} ({{ eq.status }})
+            </option>
+          </select>
         </div>
 
         <div class="toolbar-actions">
           <button class="btn-create-header" @click="openCreateModal" title="Registrar un nuevo equipo">
-            ➕ Crear Equipo
+            ➕ Crear
           </button>
 
           <!-- Selector de Modo Mapa / Lista -->
@@ -24,13 +50,13 @@
               :class="['btn-mode-switch', { active: viewMode === 'MAP' }]" 
               @click="setViewMode('MAP')"
             >
-              🗺️ Modo Mapa
+              🗺️ Mapa
             </button>
             <button 
               :class="['btn-mode-switch', { active: viewMode === 'LIST' }]" 
               @click="setViewMode('LIST')"
             >
-              📋 Modo Lista
+              📋 Lista
             </button>
           </div>
 
@@ -41,54 +67,14 @@
             @click="isMoveMode = !isMoveMode"
             :title="isMoveMode ? 'Bloquear movimiento en el mapa' : 'Habilitar arrastre de equipos en el mapa'"
           >
-            {{ isMoveMode ? '🔓 Arrastre Activado' : '🔒 Habilitar Arrastre' }}
+            {{ isMoveMode ? '🔓 Arrastre' : '🔒 Arrastre' }}
           </button>
           <button 
             class="btn-toggle-all" 
             @click="toggleAllCategories"
           >
-            {{ isAllSelected ? '❌ Limpiar Tipos' : '✅ Todos los Tipos' }}
+            {{ isAllSelected ? '❌ Limpiar' : '✅ Todos' }}
           </button>
-        </div>
-      </div>
-
-      <!-- Fila de Controles (Búsqueda, Estado, Ubicador) -->
-      <div class="toolbar-body">
-        <!-- 1. Búsqueda por Texto -->
-        <div class="filter-group search-group">
-          <label class="filter-label">Buscar equipo:</label>
-          <div class="search-input-wrapper">
-            <span class="search-icon">🔍</span>
-            <input 
-              type="text" 
-              v-model="searchQuery" 
-              placeholder="Nombre, código o nota..." 
-              class="search-input"
-            />
-            <button v-if="searchQuery" @click="searchQuery = ''" class="btn-clear-search">✕</button>
-          </div>
-        </div>
-
-        <!-- 2. Filtro por Estado Operativo -->
-        <div class="filter-group status-group">
-          <label class="filter-label">Estado de operación:</label>
-          <select v-model="statusFilter" class="select-input">
-            <option value="ALL">Todos los estados</option>
-            <option value="OPERATIVO">🟢 Operativo</option>
-            <option value="STAND_BY">🟡 Stand By</option>
-            <option value="INOPERATIVO">🔴 Inoperativo</option>
-          </select>
-        </div>
-
-        <!-- 3. Selección y Ubicación de Equipo Específico -->
-        <div v-if="viewMode === 'MAP'" class="filter-group locate-group">
-          <label class="filter-label">Enfocar en Mapa:</label>
-          <select v-model="selectedEquipmentId" class="select-input highlight-select">
-            <option :value="null">-- Seleccionar Equipo --</option>
-            <option v-for="eq in filteredEquipment" :key="eq.id" :value="eq.id">
-              {{ eq.shortCode ? eq.shortCode + ' - ' : '' }}{{ eq.name }} ({{ eq.status }})
-            </option>
-          </select>
         </div>
       </div>
 
@@ -296,7 +282,7 @@ const editComment = ref('');
 
 // Estado de Filtros
 const searchQuery = ref('');
-const statusFilter = ref('INOPERATIVO');
+const statusFilter = ref('ALL');
 const selectedFilters = ref([]);
 
 // Estados para Modal Crear Nuevo Equipo
@@ -830,12 +816,12 @@ onMounted(() => {
 .filter-toolbar-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 1.25rem 1.5rem;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.45rem;
 }
 
 .toolbar-header {
@@ -843,33 +829,48 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 0.85rem;
+  gap: 0.55rem;
 }
 
 .toolbar-title {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.4rem;
 }
 
 .title-icon {
-  font-size: 1.5rem;
+  font-size: 1rem;
 }
 
 .toolbar-title h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: #0f172a;
-  letter-spacing: -0.02em;
+}
+
+.counter-badge {
+  background: #e0e7ff;
+  color: #4338ca;
+  padding: 0.1rem 0.45rem;
+  border-radius: 50px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.toolbar-inline-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 240px;
+  flex-wrap: wrap;
 }
 
 .toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.4rem;
   flex-wrap: wrap;
 }
 
@@ -877,37 +878,36 @@ onMounted(() => {
   background: #4f46e5;
   color: white;
   border: none;
-  padding: 0.55rem 1rem;
-  border-radius: 8px;
+  padding: 0.34rem 0.65rem;
+  border-radius: 7px;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.76rem;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.3rem;
   transition: all 0.2s ease;
 }
 .btn-create-header:hover {
   background: #4338ca;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
 }
 
 .mode-switch-group {
   display: flex;
   background: #f1f5f9;
-  padding: 0.25rem;
-  border-radius: 10px;
+  padding: 0.18rem;
+  border-radius: 8px;
   border: 1px solid #cbd5e1;
-  gap: 0.25rem;
+  gap: 0.18rem;
 }
 
 .btn-mode-switch {
   background: transparent;
   border: none;
   color: #64748b;
-  padding: 0.4rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
+  padding: 0.26rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -920,22 +920,23 @@ onMounted(() => {
 .btn-mode-switch.active {
   background: #4f46e5;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
 }
 
-.btn-toggle-drag {
+.btn-toggle-drag,
+.btn-toggle-all {
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
   color: #334155;
-  padding: 0.4rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 7px;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
-.btn-toggle-drag:hover {
+.btn-toggle-drag:hover,
+.btn-toggle-all:hover {
   background: #e2e8f0;
   color: #0f172a;
 }
@@ -946,64 +947,28 @@ onMounted(() => {
   color: #15803d;
 }
 
-.btn-toggle-all {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  padding: 0.4rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-toggle-all:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-/* Fila de Controles (Grid) */
-.toolbar-body {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1.25rem;
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.filter-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
 .search-input-wrapper {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 1;
+  min-width: 170px;
 }
 
 .search-icon {
   position: absolute;
-  left: 0.75rem;
-  font-size: 0.9rem;
+  left: 0.55rem;
+  font-size: 0.76rem;
   color: #94a3b8;
 }
 
 .search-input {
   width: 100%;
-  padding: 0.6rem 2rem 0.6rem 2.2rem;
+  padding: 0.34rem 1.5rem 0.34rem 1.75rem;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  font-size: 0.9rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
   color: #0f172a;
   outline: none;
   transition: all 0.2s;
@@ -1012,26 +977,25 @@ onMounted(() => {
 .search-input:focus {
   background: #ffffff;
   border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
 .btn-clear-search {
   position: absolute;
-  right: 0.6rem;
+  right: 0.45rem;
   background: none;
   border: none;
   color: #94a3b8;
   cursor: pointer;
+  font-size: 0.75rem;
   font-weight: bold;
 }
 
 .select-input {
-  width: 100%;
-  padding: 0.6rem 0.85rem;
+  padding: 0.34rem 0.6rem;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  font-size: 0.9rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
   color: #0f172a;
   outline: none;
   font-weight: 600;
@@ -1041,7 +1005,6 @@ onMounted(() => {
 .select-input:focus {
   background: #ffffff;
   border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
 .highlight-select {
@@ -1050,22 +1013,22 @@ onMounted(() => {
   color: #3730a3;
 }
 
-/* Categorías (Chips Bar) */
+/* Categorías (Chips Bar compacta) */
 .categories-bar {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
   background: #f8fafc;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
   border: 1px solid #e2e8f0;
 }
 
 .categories-label {
-  font-size: 0.8rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  color: #475569;
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1073,22 +1036,22 @@ onMounted(() => {
 .chips-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.3rem;
 }
 
 .category-chip {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: 8px;
+  gap: 0.3rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 6px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   color: #475569;
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .category-chip:hover {
@@ -1101,12 +1064,11 @@ onMounted(() => {
   background: #4f46e5;
   border-color: #4f46e5;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
 }
 
 .chip-color-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
 }
 
