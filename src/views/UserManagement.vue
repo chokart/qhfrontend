@@ -55,6 +55,9 @@
                 <span class="input-icon">🛡️</span>
                 <select id="role" v-model="newUser.role" required>
                   <option value="USER">Usuario Común</option>
+                  <option value="OPERADOR">Operador</option>
+                  <option value="GEOTECNIA">Geotecnia</option>
+                  <option value="LABORATORIO">Laboratorio</option>
                   <option value="ADMIN">Administrador</option>
                 </select>
               </div>

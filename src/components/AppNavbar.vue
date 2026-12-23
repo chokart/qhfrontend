@@ -238,6 +238,21 @@ const handleLogout = () => {
   color: #475569;
 }
 
+.role-chip.operador {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.role-chip.geotecnia {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.role-chip.laboratorio {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
 .btn-logout {
   display: flex;
   align-items: center;
