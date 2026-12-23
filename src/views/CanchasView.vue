@@ -63,7 +63,6 @@
                     <th class="th-sortable" :class="sortClass('status')" @click="toggleSort('status')">Estado <span class="sort-arrow">{{ sortArrow('status') }}</span></th>
                     <th class="th-sortable" :class="sortClass('level')" @click="toggleSort('level')">Nivel <span class="sort-arrow">{{ sortArrow('level') }}</span></th>
                     <th class="th-sortable" :class="sortClass('operatorName')" @click="toggleSort('operatorName')">Operador <span class="sort-arrow">{{ sortArrow('operatorName') }}</span></th>
-                    <th class="th-sortable col-optional" :class="sortClass('assignedEquipment')" @click="toggleSort('assignedEquipment')">Tractores <span class="sort-arrow">{{ sortArrow('assignedEquipment') }}</span></th>
                     <th class="th-sortable col-optional" :class="sortClass('comment')" @click="toggleSort('comment')">Comentario <span class="sort-arrow">{{ sortArrow('comment') }}</span></th>
                     <th class="text-right">Acciones</th>
                   </tr>
@@ -74,7 +73,6 @@
                     <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
                     <td class="dt-level">{{ formatHeight(cancha.currentHeight) }}</td>
                     <td :class="{ 'dt-muted': !cancha.operatorName }">{{ cancha.operatorName || 'Sin asignar' }}</td>
-                    <td class="col-optional" :class="{ 'dt-muted': !cancha.assignedEquipment }">{{ cancha.assignedEquipment || '—' }}</td>
                     <td class="col-optional dt-comment" :title="cancha.comment || ''" :class="{ 'dt-muted': !cancha.comment }">{{ cancha.comment || '—' }}</td>
                     <td class="dt-actions">
                       <button class="dt-btn-edit" @click.stop="openModalNivel(cancha)" title="Editar">✏️</button>
@@ -127,7 +125,6 @@
                     <th class="th-sortable" :class="sortClass('status')" @click="toggleSort('status')">Estado <span class="sort-arrow">{{ sortArrow('status') }}</span></th>
                     <th class="th-sortable" :class="sortClass('level')" @click="toggleSort('level')">Nivel <span class="sort-arrow">{{ sortArrow('level') }}</span></th>
                     <th class="th-sortable" :class="sortClass('operatorName')" @click="toggleSort('operatorName')">Operador <span class="sort-arrow">{{ sortArrow('operatorName') }}</span></th>
-                    <th class="th-sortable col-optional" :class="sortClass('assignedEquipment')" @click="toggleSort('assignedEquipment')">Tractores <span class="sort-arrow">{{ sortArrow('assignedEquipment') }}</span></th>
                     <th class="th-sortable col-optional" :class="sortClass('comment')" @click="toggleSort('comment')">Comentario <span class="sort-arrow">{{ sortArrow('comment') }}</span></th>
                     <th class="text-right">Acciones</th>
                   </tr>
@@ -138,7 +135,6 @@
                     <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
                     <td class="dt-level">Capa {{ cancha.currentCapa }}</td>
                     <td :class="{ 'dt-muted': !cancha.operatorName }">{{ cancha.operatorName || 'Sin asignar' }}</td>
-                    <td class="col-optional" :class="{ 'dt-muted': !cancha.assignedEquipment }">{{ cancha.assignedEquipment || '—' }}</td>
                     <td class="col-optional dt-comment" :title="cancha.comment || ''" :class="{ 'dt-muted': !cancha.comment }">{{ cancha.comment || '—' }}</td>
                     <td class="dt-actions">
                       <button class="dt-btn-edit" @click.stop="openModalCapa(cancha)" title="Editar">✏️</button>

@@ -22,25 +22,6 @@
           </div>
         </div>
 
-        <!-- Asignación de Tractores (Máximo 2) -->
-        <div class="form-group">
-          <label>Tractores Asignados (Máx. 2)</label>
-          <div class="form-row">
-            <select v-model="formData.tractor1" class="form-control flex-1">
-              <option value="">Tractor 1: Ninguno</option>
-              <option v-for="eq in tractorOptions" :key="eq.id" :value="eq.name">
-                {{ eq.name }}
-              </option>
-            </select>
-            <select v-model="formData.tractor2" class="form-control flex-1">
-              <option value="">Tractor 2: Ninguno</option>
-              <option v-for="eq in tractorOptions" :key="eq.id" :value="eq.name">
-                {{ eq.name }}
-              </option>
-            </select>
-          </div>
-        </div>
-
         <!-- Operador Asignado (solo 1) -->
         <div class="form-group">
           <label>Operador Asignado</label>
@@ -84,14 +65,11 @@ const emit = defineEmits(['close', 'updated']);
 
 const loading = ref(false);
 const operatorOptions = ref([]);
-const equipmentOptions = ref([]);
 
 const formData = reactive({
   status: '',
   currentCapa: 1,
   comment: '',
-  tractor1: '',
-  tractor2: '',
   operator: ''
 });
 
@@ -120,25 +98,10 @@ const statusOptions = [
   'POR_PREPARAR_BERMA', 'DRENANDO', 'STAND_BY', 'OBSERVADA'
 ];
 
-const getCategory = (name) => {
-  if (!name) return '';
-  if (name.startsWith('D8') || name.startsWith('D9') || name.startsWith('D10') || name.startsWith('D-') || name.toLowerCase().includes('tractor')) return 'TRACTOR';
-  return '';
-};
-
-// Filtrar únicamente Tractores
-const tractorOptions = computed(() => {
-  return equipmentOptions.value.filter(eq => getCategory(eq.name) === 'TRACTOR');
-});
-
 const fetchOptions = async () => {
   try {
-    const [ops, eqs] = await Promise.all([
-      api.get('/api/v1/operators'),
-      api.get('/api/v1/equipment')
-    ]);
+    const ops = await api.get('/api/v1/operators');
     operatorOptions.value = ops.data;
-    equipmentOptions.value = eqs.data;
     // Si el operador ya cargado coincide con la lista, usar el nombre canónico
     if (formData.operator) {
       formData.operator = resolveOperatorName(formData.operator);
@@ -154,11 +117,6 @@ watch(() => props.cancha, (newVal) => {
     formData.currentCapa = newVal.currentCapa;
     formData.comment = newVal.comment || '';
     
-    // Descomponer tractores asignados
-    const tractors = (newVal.assignedEquipment || '').split(',').map(s => s.trim()).filter(Boolean);
-    formData.tractor1 = tractors[0] || '';
-    formData.tractor2 = tractors[1] || '';
-    
     // Un solo operador por cancha: se conserva el texto completo
     // (los nombres pueden incluir coma, p. ej. "APELLIDO, NOMBRE").
     formData.operator = resolveOperatorName(newVal.operatorName);
@@ -171,13 +129,10 @@ const close = () => { if (!loading.value) emit('close'); };
 const save = async () => {
   loading.value = true;
   try {
-    const assignedEquipmentCombined = [formData.tractor1, formData.tractor2].filter(Boolean).join(', ');
-
     const payload = {
       status: formData.status,
       currentCapa: formData.currentCapa,
       comment: formData.comment,
-      assignedEquipment: assignedEquipmentCombined,
       operatorName: formData.operator || ''
     };
 

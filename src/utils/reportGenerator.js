@@ -161,12 +161,11 @@ export const generateCanchasPDF = (canchasNiveles, canchasCapas) => {
   doc.setFont(undefined, 'bold');
   doc.text('Canchas Dique Principal (Niveles)', 14, 48);
 
-  const colNiveles = ["Cancha", "Altura (m)", "Estado", "Equipo", "Operador", "Comentarios"];
+  const colNiveles = ["Cancha", "Altura (m)", "Estado", "Operador", "Comentarios"];
   const rowsNiveles = canchasNiveles.map(c => [
     `#${c.number}`,
     c.currentHeight?.toFixed(2) || '0.00',
     c.status,
-    c.assignedEquipment || '-',
     c.operatorName || '-',
     c.comment || '-'
   ]);
@@ -210,12 +209,11 @@ export const generateCanchasPDF = (canchasNiveles, canchasCapas) => {
   doc.setFont(undefined, 'bold');
   doc.text('Canchas Dique Lateral (Capas)', 14, finalY);
 
-  const colCapas = ["Cancha", "Capa", "Estado", "Equipo", "Operador", "Comentarios"];
+  const colCapas = ["Cancha", "Capa", "Estado", "Operador", "Comentarios"];
   const rowsCapas = canchasCapas.map(c => [
     `#${c.number}`,
     `Capa ${c.currentCapa || 0}`,
     c.status,
-    c.assignedEquipment || '-',
     c.operatorName || '-',
     c.comment || '-'
   ]);
