@@ -109,6 +109,12 @@
               <div class="section-title">
                 <h2>Canchas Dique Lateral</h2>
                 <span class="stat-badge">Promedio Capa: {{ avgCapa.toFixed(2) }}</span>
+                <span v-if="capaRange" class="height-legend" title="Rojo = capa más baja · Verde = capa más alta">
+                  <span class="height-legend-label">Capa</span>
+                  <span class="height-legend-min">{{ capaRange.min }}</span>
+                  <span class="height-legend-bar"></span>
+                  <span class="height-legend-max">{{ capaRange.max }}</span>
+                </span>
                 <span class="counter-text">({{ filteredCapas.length }} de {{ canchasCapas.length }} visibles)</span>
                 <button v-if="totalHiddenCount > 0" class="btn-reset-visibility" @click="showAllCanchas">
                   🔄 Mostrar todas ({{ totalHiddenCount }})
@@ -146,7 +152,14 @@
                   <tr v-for="cancha in sortedCapas" :key="'tc_'+cancha.id" @click="openModalCapa(cancha)">
                     <td class="dt-cancha">#{{ cancha.number }}</td>
                     <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
-                    <td class="dt-level" :class="{ 'dt-muted': !cancha.currentCapa }">Capa {{ cancha.currentCapa ?? '—' }}</td>
+                    <td class="dt-level" :title="capaTitle(cancha.currentCapa)">
+                      <div class="level-cell">
+                        <span class="level-value" :class="{ 'dt-muted': !cancha.currentCapa }" :style="{ color: capaColor(cancha.currentCapa) }">Capa {{ cancha.currentCapa ?? '—' }}</span>
+                        <span v-if="cancha.currentCapa" class="level-bar-track">
+                          <span class="level-bar-fill" :style="{ width: capaBarWidth(cancha.currentCapa), backgroundColor: capaColor(cancha.currentCapa) }"></span>
+                        </span>
+                      </div>
+                    </td>
                     <td :class="{ 'dt-muted': !cancha.operatorName }">{{ cancha.operatorName || 'Sin asignar' }}</td>
                     <td class="col-optional dt-comment" :title="cancha.comment || ''" :class="{ 'dt-muted': !cancha.comment }">{{ cancha.comment || '—' }}</td>
                     <td class="dt-actions">
@@ -601,6 +614,47 @@ const avgCapa = computed(() => {
   const sum = filteredCapas.value.reduce((acc, c) => acc + (c.currentCapa || 0), 0);
   return sum / filteredCapas.value.length;
 });
+
+// Escala visual de capas del Dique Lateral (rojo = capa más baja, verde = capa más alta).
+// Se calcula con todas las canchas del dique para que los colores sean estables
+// aunque se oculten filas.
+const capaRange = computed(() => {
+  const values = canchasCapas.value
+    .map(c => Number(c.currentCapa))
+    .filter(v => Number.isFinite(v) && v > 0);
+  if (values.length === 0) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return { min, max, span: max - min };
+});
+
+const capaRatio = (value) => {
+  const v = Number(value);
+  const range = capaRange.value;
+  if (!range || !Number.isFinite(v) || v <= 0) return null;
+  if (range.span <= 0) return 0.5;
+  return Math.min(1, Math.max(0, (v - range.min) / range.span));
+};
+
+const capaColor = (value) => {
+  const ratio = capaRatio(value);
+  if (ratio === null) return '#94a3b8';
+  const hue = Math.round(2 + ratio * 128); // 2 = rojo (capa baja) ... 130 = verde (capa alta)
+  return `hsl(${hue}, 72%, 38%)`;
+};
+
+const capaBarWidth = (value) => {
+  const ratio = capaRatio(value);
+  if (ratio === null) return '0%';
+  // Mínimo 8% para que la barra de la capa más baja siga siendo visible
+  return `${Math.round(8 + ratio * 92)}%`;
+};
+
+const capaTitle = (value) => {
+  const ratio = capaRatio(value);
+  if (ratio === null || !capaRange.value) return 'Sin capa registrada';
+  return `Capa ${Number(value)} · ${Math.round(ratio * 100)}% del rango (mín capa ${capaRange.value.min} / máx capa ${capaRange.value.max})`;
+};
 
 const statusCountsPrincipal = computed(() => {
   const countsMap = {};
