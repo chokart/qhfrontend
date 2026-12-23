@@ -34,6 +34,12 @@
               <div class="section-title">
                 <h2>Canchas Dique Principal</h2>
                 <span class="stat-badge">Promedio Altura: {{ avgHeight.toFixed(2) }}m</span>
+                <span v-if="heightRange" class="height-legend" title="Rojo = cancha con nivel más bajo · Verde = cancha con nivel más alto">
+                  <span class="height-legend-label">Nivel</span>
+                  <span class="height-legend-min">{{ formatHeight(heightRange.min) }}</span>
+                  <span class="height-legend-bar"></span>
+                  <span class="height-legend-max">{{ formatHeight(heightRange.max) }}</span>
+                </span>
                 <span class="counter-text">({{ filteredNiveles.length }} de {{ canchasNiveles.length }} visibles)</span>
                 <button v-if="totalHiddenCount > 0" class="btn-reset-visibility" @click="showAllCanchas">
                   🔄 Mostrar todas ({{ totalHiddenCount }})
@@ -71,7 +77,14 @@
                   <tr v-for="cancha in sortedNiveles" :key="'tn_'+cancha.id" @click="openModalNivel(cancha)">
                     <td class="dt-cancha">#{{ cancha.number }}</td>
                     <td class="dt-status" :style="{ color: getStatusColor(cancha.status) }">{{ formatStatusText(cancha.status) }}</td>
-                    <td class="dt-level">{{ formatHeight(cancha.currentHeight) }}</td>
+                    <td class="dt-level" :title="heightTitle(cancha.currentHeight)">
+                      <div class="level-cell">
+                        <span class="level-value" :style="{ color: heightColor(cancha.currentHeight) }">{{ formatHeight(cancha.currentHeight) }}</span>
+                        <span class="level-bar-track">
+                          <span class="level-bar-fill" :style="{ width: heightBarWidth(cancha.currentHeight), backgroundColor: heightColor(cancha.currentHeight) }"></span>
+                        </span>
+                      </div>
+                    </td>
                     <td :class="{ 'dt-muted': !cancha.operatorName }">{{ cancha.operatorName || 'Sin asignar' }}</td>
                     <td class="col-optional dt-comment" :title="cancha.comment || ''" :class="{ 'dt-muted': !cancha.comment }">{{ cancha.comment || '—' }}</td>
                     <td class="dt-actions">
@@ -531,6 +544,47 @@ const avgHeight = computed(() => {
   const sum = filteredNiveles.value.reduce((acc, c) => acc + c.currentHeight, 0);
   return sum / filteredNiveles.value.length;
 });
+
+// Escala visual de niveles del Dique Principal (rojo = más baja, verde = más alta).
+// Se calcula con todas las canchas del dique para que los colores sean estables
+// aunque se oculten filas.
+const heightRange = computed(() => {
+  const values = canchasNiveles.value
+    .map(c => Number(c.currentHeight))
+    .filter(v => Number.isFinite(v) && v > 0);
+  if (values.length === 0) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return { min, max, span: max - min };
+});
+
+const heightRatio = (value) => {
+  const v = Number(value);
+  const range = heightRange.value;
+  if (!range || !Number.isFinite(v) || v <= 0) return null;
+  if (range.span <= 0) return 0.5;
+  return Math.min(1, Math.max(0, (v - range.min) / range.span));
+};
+
+const heightColor = (value) => {
+  const ratio = heightRatio(value);
+  if (ratio === null) return '#94a3b8';
+  const hue = Math.round(2 + ratio * 128); // 2 = rojo (bajo) ... 130 = verde (alto)
+  return `hsl(${hue}, 72%, 38%)`;
+};
+
+const heightBarWidth = (value) => {
+  const ratio = heightRatio(value);
+  if (ratio === null) return '0%';
+  // Mínimo 8% para que la barra de la cancha más baja siga siendo visible
+  return `${Math.round(8 + ratio * 92)}%`;
+};
+
+const heightTitle = (value) => {
+  const ratio = heightRatio(value);
+  if (ratio === null || !heightRange.value) return 'Sin nivel registrado';
+  return `Nivel ${formatHeight(value)} · ${Math.round(ratio * 100)}% del rango (mín ${formatHeight(heightRange.value.min)} / máx ${formatHeight(heightRange.value.max)})`;
+};
 
 // Lista del submódulo activo (Dique Principal o Dique Lateral)
 const currentCanchas = computed(() => esPrincipal.value ? canchasNiveles.value : canchasCapas.value);
@@ -1175,6 +1229,66 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
   color: #334155;
   font-variant-numeric: tabular-nums;
 }
+
+.level-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.level-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 4.6rem;
+}
+
+.level-bar-track {
+  display: inline-block;
+  width: 64px;
+  height: 6px;
+  border-radius: 50px;
+  background: #eef2f7;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.level-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 50px;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.height-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 50px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 0.64rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.height-legend-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.58rem;
+  color: #94a3b8;
+}
+
+.height-legend-bar {
+  width: 54px;
+  height: 8px;
+  border-radius: 50px;
+  background: linear-gradient(90deg, hsl(2, 72%, 42%), hsl(45, 85%, 42%), hsl(90, 60%, 36%), hsl(130, 65%, 34%));
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.height-legend-min { color: #b91c1c; }
+.height-legend-max { color: #15803d; }
 
 .dt-muted {
   color: #94a3b8;
