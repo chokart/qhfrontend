@@ -34,10 +34,20 @@
         <span class="nav-label">Equipos</span>
       </router-link>
 
-      <router-link to="/canchas" class="nav-item" active-class="active">
-        <span class="nav-icon">📊</span>
-        <span class="nav-label">Canchas</span>
-      </router-link>
+      <div class="nav-group">
+        <div class="nav-group-label">
+          <span class="nav-icon">📊</span>
+          <span>Canchas</span>
+        </div>
+        <router-link to="/canchas/principal" class="nav-item nav-subitem" active-class="active">
+          <span class="sub-dot"></span>
+          <span class="nav-label">Dique Principal</span>
+        </router-link>
+        <router-link to="/canchas/lateral" class="nav-item nav-subitem" active-class="active">
+          <span class="sub-dot"></span>
+          <span class="nav-label">Dique Lateral</span>
+        </router-link>
+      </div>
 
       <router-link to="/personal" class="nav-item" active-class="active">
         <span class="nav-icon">👥</span>
@@ -212,6 +222,43 @@ watch(() => route.path, () => {
   width: 1.4rem;
   text-align: center;
   flex-shrink: 0;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.nav-group-label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.nav-subitem {
+  padding: 0.45rem 0.75rem 0.45rem 1.05rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  gap: 0.55rem;
+}
+
+.sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  flex-shrink: 0;
+  transition: background 0.18s;
+}
+
+.nav-subitem.active .sub-dot,
+.nav-subitem:hover .sub-dot {
+  background: currentColor;
 }
 
 .sidebar-footer {

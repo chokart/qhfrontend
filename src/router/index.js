@@ -24,9 +24,19 @@ const routes = [
   },
   {
     path: '/canchas',
+    redirect: { name: 'CanchasPrincipal' }
+  },
+  {
+    path: '/canchas/principal',
     component: CanchasView,
-    name: 'Canchas',
-    meta: { requiresAuth: true }
+    name: 'CanchasPrincipal',
+    meta: { requiresAuth: true, dique: 'principal' }
+  },
+  {
+    path: '/canchas/lateral',
+    component: CanchasView,
+    name: 'CanchasLateral',
+    meta: { requiresAuth: true, dique: 'lateral' }
   },
   {
     path: '/personal',

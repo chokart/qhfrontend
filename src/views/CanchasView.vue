@@ -5,13 +5,13 @@
     <div class="canchas-container">
       <div class="sub-header">
         <div class="title-section">
-          <h1>Modulo de Canchas</h1>
+          <h1>{{ esPrincipal ? 'Canchas · Dique Principal' : 'Canchas · Dique Lateral' }}</h1>
         </div>
         <div class="stats-bar">
           <button class="btn-pdf" @click="downloadReport" :disabled="loading">
             <span>📄</span> Exportar PDF
           </button>
-          <label class="btn-upload-report btn-upload-perfil" :class="{ disabled: uploadingReport || loading }" title="Subir perfil.pdf para actualizar alturas msnm">
+          <label v-if="esPrincipal" class="btn-upload-report btn-upload-perfil" :class="{ disabled: uploadingReport || loading }" title="Subir perfil.pdf para actualizar alturas msnm">
             <span>📐</span> {{ uploadingReportType === 'perfil' ? 'Procesando...' : 'Subir Perfil (Niveles)' }}
             <input type="file" accept=".pdf" @change="onPerfilSelected" hidden :disabled="uploadingReport || loading" />
           </label>
@@ -28,7 +28,7 @@
           <div class="kpi-icon-badge bg-blue">🏗️</div>
           <div class="kpi-content">
             <span class="kpi-value">{{ totalCanchasCount }}</span>
-            <span class="kpi-label">Total Canchas</span>
+            <span class="kpi-label">{{ esPrincipal ? 'Canchas Dique Principal' : 'Canchas Dique Lateral' }}</span>
           </div>
         </div>
 
@@ -44,7 +44,7 @@
           <div class="kpi-icon-badge bg-indigo">🚜</div>
           <div class="kpi-content">
             <span class="kpi-value indigo">{{ compactadoCount }}</span>
-            <span class="kpi-label">Compactadas</span>
+            <span class="kpi-label">{{ esPrincipal ? 'Compactadas' : 'En Capas Compactadas' }}</span>
           </div>
         </div>
 
@@ -77,21 +77,6 @@
           </div>
 
           <div class="toolbar-quick-actions">
-            <button 
-              class="btn-toggle-section" 
-              :class="{ active: showSectionPrincipal }"
-              @click="showSectionPrincipal = !showSectionPrincipal"
-            >
-              {{ showSectionPrincipal ? '👁️ Dique Principal' : '🙈 Dique Principal' }}
-            </button>
-            <button 
-              class="btn-toggle-section" 
-              :class="{ active: showSectionLateral }"
-              @click="showSectionLateral = !showSectionLateral"
-            >
-              {{ showSectionLateral ? '👁️ Dique Lateral' : '🙈 Dique Lateral' }}
-            </button>
-
             <button v-if="totalHiddenCount > 0" class="btn-reset-visibility" @click="showAllCanchas">
               🔄 Mostrar Todas
             </button>
@@ -135,7 +120,7 @@
             </div>
 
             <!-- Visibilidad Individual - Dique Principal -->
-            <div class="panel-row" v-if="canchasNiveles.length > 0">
+            <div class="panel-row" v-if="esPrincipal && canchasNiveles.length > 0">
               <div class="row-header">
                 <span class="row-label">Canchas Dique Principal:</span>
                 <div class="row-actions">
@@ -158,7 +143,7 @@
             </div>
 
             <!-- Visibilidad Individual - Dique Lateral -->
-            <div class="panel-row" v-if="canchasCapas.length > 0">
+            <div class="panel-row" v-if="!esPrincipal && canchasCapas.length > 0">
               <div class="row-header">
                 <span class="row-label">Canchas Dique Lateral:</span>
                 <div class="row-actions">
@@ -190,7 +175,7 @@
       <div v-else class="content-wrapper">
         <!-- Sección de Niveles (Dique Principal) -->
         <transition name="fade">
-          <div v-if="showSectionPrincipal" class="canchas-section-block">
+          <div v-if="esPrincipal" class="canchas-section-block">
             <div class="section-header-wrap">
               <div class="section-title">
                 <h2>Canchas Dique Principal</h2>
@@ -251,7 +236,7 @@
 
         <!-- Sección de Capas (Dique Lateral) -->
         <transition name="fade">
-          <div v-if="showSectionLateral" class="canchas-section-block" style="margin-top: 1.5rem;">
+          <div v-if="!esPrincipal" class="canchas-section-block">
             <div class="section-header-wrap">
               <div class="section-title">
                 <h2>Canchas Dique Lateral</h2>
@@ -379,12 +364,17 @@
 
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import api from '../api';
 import AppNavbar from '../components/AppNavbar.vue';
 import CanchaModal from '../components/CanchaModal.vue';
 import CanchaCapaModal from '../components/CanchaCapaModal.vue';
 import { generateCanchasPDF } from '../utils/reportGenerator';
 import { getStatusColor, formatStatusText } from '../utils/canchaColors';
+
+const route = useRoute();
+// Submódulo activo según la ruta: /canchas/principal o /canchas/lateral
+const esPrincipal = computed(() => route.meta.dique !== 'lateral');
 
 const canchasNiveles = ref([]);
 const canchasCapas = ref([]);
@@ -526,19 +516,14 @@ const selectAllLateral = (showAll) => {
 };
 
 const showAllCanchas = () => {
-  hiddenPrincipalIds.value = new Set();
-  hiddenLateralIds.value = new Set();
-  showSectionPrincipal.value = true;
-  showSectionLateral.value = true;
+  if (esPrincipal.value) hiddenPrincipalIds.value = new Set();
+  else hiddenLateralIds.value = new Set();
   selectedStatusFilters.value = [];
   saveVisibilityPreferences();
 };
 
 const totalHiddenCount = computed(() => {
-  let count = hiddenPrincipalIds.value.size + hiddenLateralIds.value.size;
-  if (!showSectionPrincipal.value) count += (canchasNiveles.value.length - hiddenPrincipalIds.value.size);
-  if (!showSectionLateral.value) count += (canchasCapas.value.length - hiddenLateralIds.value.size);
-  return count;
+  return esPrincipal.value ? hiddenPrincipalIds.value.size : hiddenLateralIds.value.size;
 });
 
 // Canchas Filtradas Visibles
@@ -559,7 +544,8 @@ const filteredCapas = computed(() => {
 });
 
 const downloadReport = () => {
-  generateCanchasPDF(filteredNiveles.value, filteredCapas.value);
+  if (esPrincipal.value) generateCanchasPDF(filteredNiveles.value, []);
+  else generateCanchasPDF([], filteredCapas.value);
 };
 
 // Carga de Reportes Geotecnia (.pdf) - Perfil (Niveles) y Canchas (Estados)
@@ -642,19 +628,15 @@ const avgHeight = computed(() => {
   return sum / filteredNiveles.value.length;
 });
 
-const totalCanchasCount = computed(() => canchasNiveles.value.length + canchasCapas.value.length);
+// Lista del submódulo activo (Dique Principal o Dique Lateral)
+const currentCanchas = computed(() => esPrincipal.value ? canchasNiveles.value : canchasCapas.value);
+const currentFiltered = computed(() => esPrincipal.value ? filteredNiveles.value : filteredCapas.value);
 
-const cicloneandoCount = computed(() => {
-  const p = canchasNiveles.value.filter(c => c.status === 'CICLONEANDO').length;
-  const l = canchasCapas.value.filter(c => c.status === 'CICLONEANDO').length;
-  return p + l;
-});
+const totalCanchasCount = computed(() => currentCanchas.value.length);
 
-const compactadoCount = computed(() => {
-  const p = canchasNiveles.value.filter(c => c.status === 'COMPACTADO').length;
-  const l = canchasCapas.value.filter(c => c.status === 'COMPACTADO').length;
-  return p + l;
-});
+const cicloneandoCount = computed(() => currentCanchas.value.filter(c => c.status === 'CICLONEANDO').length);
+
+const compactadoCount = computed(() => currentCanchas.value.filter(c => c.status === 'COMPACTADO').length);
 
 const avgCapa = computed(() => {
   if (filteredCapas.value.length === 0) return 0;
@@ -690,11 +672,7 @@ const statusCountsLateral = computed(() => {
     }));
 });
 
-const observedCount = computed(() => {
-  const countNiveles = filteredNiveles.value.filter(c => c.status === 'OBSERVADA').length;
-  const countCapas = filteredCapas.value.filter(c => c.status === 'OBSERVADA').length;
-  return countNiveles + countCapas;
-});
+const observedCount = computed(() => currentFiltered.value.filter(c => c.status === 'OBSERVADA').length);
 
 onMounted(() => {
   loadVisibilityPreferences();
