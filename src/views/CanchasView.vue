@@ -541,21 +541,40 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.canchas-view { min-height: 100vh; background: #f8fafc; padding-bottom: 2rem; }
-.canchas-container { padding: 0 1.5rem; max-width: 1400px; margin: 0 auto; }
+.canchas-view { min-height: 100vh; background: #f8fafc; padding-bottom: 0.75rem; }
+.canchas-container { padding: 0 0.85rem; max-width: 100%; margin: 0 auto; }
 
 .sub-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.25rem 1.5rem;
+  padding: 0.5rem 0.85rem;
   background: white;
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   border: 1px solid #e2e8f0;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.sub-header .title-section {
+  gap: 0.75rem;
+}
+
+.sub-header h1 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.sub-header .stats-bar {
+  gap: 0.5rem;
+}
+
+.sub-header .btn-pdf,
+.sub-header .btn-upload-report {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.76rem;
 }
 
 /* TARJETAS DE INDICADORES CLAVE (KPIs) */
@@ -966,44 +985,45 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
 .chip-eye { font-size: 0.85rem; }
 
 /* Contenido Principal de Canchas */
-.content-wrapper { display: flex; flex-direction: column; gap: 1.5rem; }
+.content-wrapper { display: flex; flex-direction: column; gap: 0.4rem; }
 
 .canchas-section-block {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.3rem;
 }
 
 .section-header-wrap {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.2rem;
 }
 
 .section-title {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
 }
-.section-title h2 { margin: 0; font-size: 1.1rem; font-weight: 700; color: #334155; }
-.stat-badge { background: #e0e7ff; color: #4338ca; padding: 0.25rem 0.75rem; border-radius: 50px; font-size: 0.7rem; font-weight: 800; }
-.counter-text { font-size: 0.78rem; color: #64748b; font-weight: 600; }
+.section-title h2 { margin: 0; font-size: 0.98rem; font-weight: 700; color: #334155; }
+.stat-badge { background: #e0e7ff; color: #4338ca; padding: 0.12rem 0.55rem; border-radius: 50px; font-size: 0.66rem; font-weight: 800; }
+.counter-text { font-size: 0.72rem; color: #64748b; font-weight: 600; }
+.section-title .btn-reset-visibility { padding: 0.15rem 0.5rem; font-size: 0.7rem; border-radius: 7px; }
 
 .status-summary-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.25rem;
   align-items: center;
 }
 
 .status-count-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.55rem;
+  gap: 0.25rem;
+  padding: 0.08rem 0.4rem;
   border-radius: 20px;
-  font-size: 0.75rem;
+  font-size: 0.66rem;
   font-weight: 600;
   border: 1px solid transparent;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -1028,15 +1048,15 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
 .dark-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
-  line-height: 1.25;
+  font-size: 0.79rem;
+  line-height: 1.2;
   color: #334155;
 }
 
 .dark-table thead th {
   text-align: left;
-  padding: 0.42rem 0.75rem;
-  font-size: 0.62rem;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1047,7 +1067,7 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
 }
 
 .dark-table tbody td {
-  padding: 0.38rem 0.75rem;
+  padding: 0.26rem 0.6rem;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
   white-space: nowrap;
@@ -1103,13 +1123,13 @@ h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
 }
 
 .dt-actions button {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   transition: background-color 0.12s, border-color 0.12s;
 }
 
