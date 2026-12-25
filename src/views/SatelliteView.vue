@@ -152,7 +152,7 @@
                 </div>
               </div>
               <p class="focus-pct-note">
-                Los porcentajes de <b>Agua Superficial</b> y <b>Relave Húmedo / Saturado</b> se calculan solo sobre la suma de ambas áreas: entre las dos suman <b>100%</b>.
+                Los porcentajes de <b>Agua Superficial</b>, <b>Relave Húmedo / Saturado</b> y <b>Relave Seco / Consolidado</b> se calculan solo sobre la suma de las tres áreas: en conjunto suman <b>100%</b>.
               </p>
             </div>
           </div>
@@ -330,9 +330,37 @@ const showStatus = (msg, isSuccess = true) => {
   }, 5000);
 };
 
-// Solo estas dos categorías participan del cálculo de porcentaje (entre ambas suman 100%)
-const FOCUS_CATEGORIES = ['AGUA_SUPERFICIAL', 'RELAVE_HUMEDO'];
+// Estas tres categorías participan del cálculo de porcentaje (entre las tres suman 100%)
+const FOCUS_CATEGORIES = ['AGUA_SUPERFICIAL', 'RELAVE_HUMEDO', 'RELAVE_SECO'];
 const isFocusCategory = (category) => FOCUS_CATEGORIES.includes(category);
+
+// Reparte 100% en décimas (1 decimal) por el método del mayor resto: la suma es exactamente 100.0
+const distributeOneDecimalPercentages = (values) => {
+  const n = values.length;
+  const result = new Array(n).fill(0);
+  const total = values.reduce((sum, v) => sum + Math.max(0, v || 0), 0);
+  if (total <= 0 || n === 0) return result;
+
+  const tenths = new Array(n).fill(0);
+  const remainders = new Array(n).fill(0);
+  let assigned = 0;
+  for (let i = 0; i < n; i++) {
+    const exact = (Math.max(0, values[i] || 0) * 1000) / total;
+    tenths[i] = Math.floor(exact);
+    remainders[i] = exact - tenths[i];
+    assigned += tenths[i];
+  }
+  const remaining = 1000 - assigned;
+  const order = Array.from({ length: n }, (_, i) => i)
+    .sort((a, b) => remainders[b] - remainders[a]);
+  for (let k = 0; k < remaining; k++) {
+    tenths[order[k % n]]++;
+  }
+  for (let i = 0; i < n; i++) {
+    result[i] = tenths[i] / 10;
+  }
+  return result;
+};
 
 const categoryStats = computed(() => {
   const stats = {};
@@ -350,26 +378,28 @@ const categoryStats = computed(() => {
 
   const waterHa = stats.AGUA_SUPERFICIAL?.hectares || 0;
   const wetHa = stats.RELAVE_HUMEDO?.hectares || 0;
-  const focusHa = waterHa + wetHa;
+  const dryHa = stats.RELAVE_SECO?.hectares || 0;
+  const focusHa = waterHa + wetHa + dryHa;
   if (focusHa > 0) {
-    // Redondeo a 1 decimal garantizando que ambos porcentajes sumen exactamente 100.0
-    const waterPct = Math.round((waterHa * 100 / focusHa) * 10) / 10;
-    const wetPct = Math.round((100 - waterPct) * 10) / 10;
+    const [waterPct, wetPct, dryPct] = distributeOneDecimalPercentages([waterHa, wetHa, dryHa]);
     stats.AGUA_SUPERFICIAL.percentage = waterPct;
     stats.RELAVE_HUMEDO.percentage = wetPct;
+    stats.RELAVE_SECO.percentage = dryPct;
   } else {
     stats.AGUA_SUPERFICIAL.percentage = 0;
     stats.RELAVE_HUMEDO.percentage = 0;
+    stats.RELAVE_SECO.percentage = 0;
   }
   return stats;
 });
 
 const focusTotalHectares = computed(() => {
   return (categoryStats.value.AGUA_SUPERFICIAL?.hectares || 0)
-    + (categoryStats.value.RELAVE_HUMEDO?.hectares || 0);
+    + (categoryStats.value.RELAVE_HUMEDO?.hectares || 0)
+    + (categoryStats.value.RELAVE_SECO?.hectares || 0);
 });
 
-// Porcentaje de una zona: solo para agua superficial / relave húmedo, sobre el total de ambas
+// Porcentaje de una zona: solo para agua superficial / relave húmedo / relave seco, sobre el total de las tres
 const getZonePercentage = (zone) => {
   if (!isFocusCategory(zone.category)) return null;
   const total = focusTotalHectares.value;
