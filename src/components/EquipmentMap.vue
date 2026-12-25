@@ -221,11 +221,6 @@
           </div>
 
           <div class="form-group full-width" style="margin-top: 1rem;">
-            <label class="form-label">Descripción Detallada:</label>
-            <input type="text" v-model="createForm.description" class="form-input-text" placeholder="Ej. Camión Cisterna 5000 GAL para regado de acceso en dique" />
-          </div>
-
-          <div class="form-group full-width" style="margin-top: 0.75rem;">
             <label class="form-label">Observaciones / Comentarios:</label>
             <input type="text" v-model="createForm.comment" class="form-input-text" placeholder="Comentarios iniciales..." />
           </div>
