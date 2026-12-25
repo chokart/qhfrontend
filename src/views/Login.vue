@@ -47,12 +47,19 @@ onMounted(() => {
 
 const resolvePostLoginPath = () => {
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '';
-  const fallback = authStore.isAdmin ? '/admin' : '/';
+  const fallback = authStore.isAdmin
+    ? '/admin'
+    : (authStore.isCanchasOnly ? '/canchas/principal' : '/');
   if (!redirect || !redirect.startsWith('/') || redirect.startsWith('//') || redirect.startsWith('/login')) {
     return fallback;
   }
   try {
     const resolved = router.resolve(redirect);
+    // Laboratorio y Geotecnia solo pueden volver al módulo de Canchas
+    if (authStore.isCanchasOnly) {
+      const path = resolved.path || '';
+      return (path === '/canchas' || path.startsWith('/canchas/')) ? redirect : fallback;
+    }
     // Rutas exclusivas de ADMIN solo para administradores
     const needsAdmin = resolved.meta?.role === 'ADMIN'
       || resolved.name === 'Admin'

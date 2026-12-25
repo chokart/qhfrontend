@@ -114,12 +114,20 @@ router.beforeEach((to, from, next) => {
 
   // 2. Si ya está logueado e intenta ir al Login -> Redirigir según su rol
   if (to.name === 'Login' && isAuthenticated) {
-    return next(userRole === 'ADMIN' ? { name: 'Admin' } : { name: 'User' });
+    if (userRole === 'ADMIN') return next({ name: 'Admin' });
+    if (authStore.isCanchasOnly) return next({ name: 'CanchasPrincipal' });
+    return next({ name: 'User' });
+  }
+
+  // 2.5. Laboratorio y Geotecnia solo pueden acceder al módulo de Canchas
+  const CANCHAS_ONLY_ROUTES = ['CanchasPrincipal', 'CanchasLateral'];
+  if (isAuthenticated && authStore.isCanchasOnly && !CANCHAS_ONLY_ROUTES.includes(to.name)) {
+    return next({ name: 'CanchasPrincipal' });
   }
 
   // 3. Protección de rutas por Rol (Admin solo a Admin, User no a Admin)
   if (to.meta.role === 'ADMIN' && userRole !== 'ADMIN') {
-    return next({ name: 'User' });
+    return next(authStore.isCanchasOnly ? { name: 'CanchasPrincipal' } : { name: 'User' });
   }
 
   // 4. Si un ADMIN intenta entrar a la vista de USER (Dashboard simple),

@@ -29,7 +29,7 @@
     </div>
 
     <nav class="sidebar-links">
-      <router-link :to="homePath" class="nav-item" :class="{ active: isHomeActive }">
+      <router-link v-if="!authStore.isCanchasOnly" :to="homePath" class="nav-item" :class="{ active: isHomeActive }">
         <span class="nav-icon">🚜</span>
         <span class="nav-label">Equipos</span>
       </router-link>
@@ -49,22 +49,22 @@
         </router-link>
       </div>
 
-      <router-link to="/personal" class="nav-item" active-class="active">
+      <router-link v-if="!authStore.isCanchasOnly" to="/personal" class="nav-item" active-class="active">
         <span class="nav-icon">👥</span>
         <span class="nav-label">Personal</span>
       </router-link>
 
-      <router-link to="/pendientes" class="nav-item" active-class="active">
+      <router-link v-if="!authStore.isCanchasOnly" to="/pendientes" class="nav-item" active-class="active">
         <span class="nav-icon">📌</span>
         <span class="nav-label">Pendientes</span>
       </router-link>
 
-      <router-link to="/reporte" class="nav-item" active-class="active">
+      <router-link v-if="!authStore.isCanchasOnly" to="/reporte" class="nav-item" active-class="active">
         <span class="nav-icon">📈</span>
         <span class="nav-label">Producción</span>
       </router-link>
 
-      <router-link to="/satelite" class="nav-item" active-class="active">
+      <router-link v-if="!authStore.isCanchasOnly" to="/satelite" class="nav-item" active-class="active">
         <span class="nav-icon">🛰️</span>
         <span class="nav-label">Satélite</span>
       </router-link>
@@ -120,6 +120,7 @@ const openPasswordModal = () => {
 };
 
 const homePath = computed(() => {
+  if (authStore.isCanchasOnly) return '/canchas/principal';
   return authStore.isAdmin ? '/admin' : '/';
 });
 

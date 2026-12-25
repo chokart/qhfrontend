@@ -39,6 +39,8 @@ export const useAuthStore = defineStore('auth', {
     isAdmin: (state) => state.role === 'ADMIN',
     isLaboratorio: (state) => state.role === 'LABORATORIO',
     isGeotecnia: (state) => state.role === 'GEOTECNIA',
+    // Por ahora Laboratorio y Geotecnia solo pueden ver el módulo de Canchas
+    isCanchasOnly: (state) => ['LABORATORIO', 'GEOTECNIA'].includes(state.role),
     canApproveCancha: (state) => ['ADMIN', 'LABORATORIO', 'GEOTECNIA'].includes(state.role),
   },
   actions: {
