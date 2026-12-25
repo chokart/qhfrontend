@@ -744,6 +744,7 @@ const formatCanchasStatusSummary = (canchasList) => {
     CICLONEANDO: [],
     DRENANDO: [],
     POR_PREPARAR_BERMA: [],
+    POR_COMPACTAR: [],
     COMPACTADO: []
   };
 
@@ -757,7 +758,7 @@ const formatCanchasStatusSummary = (canchasList) => {
     });
 
   const fmt = (arr) => (arr.length > 0 ? arr.join(', ') : '—');
-  return `Canchas -> Cicloneando: ${fmt(byStatus.CICLONEANDO)}  |  Drenando: ${fmt(byStatus.DRENANDO)}  |  Por preparar: ${fmt(byStatus.POR_PREPARAR_BERMA)}  |  Compactado: ${fmt(byStatus.COMPACTADO)}`;
+  return `Canchas -> Cicloneando: ${fmt(byStatus.CICLONEANDO)}  |  Drenando: ${fmt(byStatus.DRENANDO)}  |  Por preparar: ${fmt(byStatus.POR_PREPARAR_BERMA)}  |  Por compactar: ${fmt(byStatus.POR_COMPACTAR)}  |  Compactado: ${fmt(byStatus.COMPACTADO)}`;
 };
 
 const formatInoperativeEquipmentSummary = (equipmentList) => {
