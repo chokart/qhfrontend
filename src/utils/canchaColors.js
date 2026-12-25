@@ -1,11 +1,11 @@
 export const STATUS_COLORS = {
   'CICLONEANDO': '#3b82f6',       // Azul
   'POR_CICLONEAR': '#10b981',     // Verde
-  'POR_COMPACTAR': '#f89b43',     // Naranja suave (menor intensidad)
-  'COMPACTADO': '#f89b43',        // Naranja suave
-  'POR_PREPARAR_BERMA': '#f89b43',// Naranja suave
-  'DRENANDO': '#f89b43',          // Naranja suave
-  'STAND_BY': '#f89b43',          // Naranja suave
+  'POR_COMPACTAR': '#000000',     // Negro
+  'COMPACTADO': '#000000',        // Negro
+  'POR_PREPARAR_BERMA': '#000000',// Negro
+  'DRENANDO': '#000000',          // Negro
+  'STAND_BY': '#000000',          // Negro
   'OBSERVADA': '#ef4444'          // Rojo
 };
 
@@ -21,8 +21,8 @@ export const STATUS_SHORT_CODES = {
 };
 
 export const getStatusColor = (status) => {
-  if (!status) return '#f89b43';
-  return STATUS_COLORS[status] || '#f89b43';
+  if (!status) return '#000000';
+  return STATUS_COLORS[status] || '#000000';
 };
 
 export const formatStatusText = (status) => {
