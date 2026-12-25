@@ -110,8 +110,8 @@
         </div>
 
         <!-- Botón Exportar PDF -->
-        <button @click="exportToPDF" class="btn-export-pdf" :disabled="loading || filteredOperators.length === 0">
-          📄 Exportar PDF
+        <button @click="exportToPDF" class="btn-export-pdf" :disabled="loading || exportingPdf || filteredOperators.length === 0">
+          {{ exportingPdf ? '⏳ Generando...' : '📄 Exportar PDF' }}
         </button>
 
         <button @click="$emit('openGroupManager')" class="btn-config-groups">
@@ -834,10 +834,49 @@ const dailySummary = computed(() => {
   return summary;
 });
 
-const exportToPDF = () => {
+const exportingPdf = ref(false);
+
+const formatCanchasStatusSummary = (canchasList) => {
+  const byStatus = {
+    CICLONEANDO: [],
+    DRENANDO: [],
+    POR_PREPARAR_BERMA: [],
+    COMPACTADO: []
+  };
+
+  (canchasList || [])
+    .slice()
+    .sort((a, b) => (a.number || 0) - (b.number || 0))
+    .forEach((c) => {
+      if (byStatus[c.status]) {
+        byStatus[c.status].push(`#${c.number}`);
+      }
+    });
+
+  const fmt = (arr) => (arr.length > 0 ? arr.join(', ') : '—');
+  return `Canchas -> Cicloneando: ${fmt(byStatus.CICLONEANDO)}  |  Drenando: ${fmt(byStatus.DRENANDO)}  |  Por preparar: ${fmt(byStatus.POR_PREPARAR_BERMA)}  |  Compactado: ${fmt(byStatus.COMPACTADO)}`;
+};
+
+const exportToPDF = async () => {
   if (filteredOperators.value.length === 0) {
     alert("No hay datos de personal para exportar a PDF.");
     return;
+  }
+
+  exportingPdf.value = true;
+  let principalCanchas = [];
+  let lateralCanchas = [];
+  try {
+    const [resPrincipal, resLateral] = await Promise.all([
+      api.get('/api/v1/canchas'),
+      api.get('/api/v1/canchas-capas')
+    ]);
+    principalCanchas = resPrincipal.data || [];
+    lateralCanchas = resLateral.data || [];
+  } catch (err) {
+    console.warn('No se pudo cargar el estado de canchas para el PDF:', err);
+  } finally {
+    exportingPdf.value = false;
   }
 
   const doc = new jsPDF({
@@ -946,8 +985,8 @@ const exportToPDF = () => {
   const totalCols = headDaysRow.length;
   const bodyRows = [];
 
-  const appendSectorRows = (title, fillColor, ops) => {
-    if (ops.length === 0) return;
+  const appendSectorRows = (title, fillColor, ops, canchasSummaryText = '', summaryFillColor = [241, 245, 249]) => {
+    if (ops.length === 0 && !canchasSummaryText) return;
     bodyRows.push([
       {
         content: `${title} (${ops.length} Trabajadores)`,
@@ -961,6 +1000,21 @@ const exportToPDF = () => {
         }
       }
     ]);
+    if (canchasSummaryText) {
+      bodyRows.push([
+        {
+          content: canchasSummaryText,
+          colSpan: totalCols,
+          styles: {
+            fillColor: summaryFillColor,
+            textColor: [15, 23, 42],
+            fontStyle: 'bold',
+            halign: 'left',
+            fontSize: 5.5
+          }
+        }
+      ]);
+    }
     ops.forEach((op, idx) => {
       const dayValues = calendarDays.value.map(d => (op.shifts && op.shifts[d.key]) ? op.shifts[d.key] : 'L');
       bodyRows.push([
@@ -976,9 +1030,12 @@ const exportToPDF = () => {
     });
   };
 
+  const principalSummary = formatCanchasStatusSummary(principalCanchas);
+  const lateralSummary = formatCanchasStatusSummary(lateralCanchas);
+
   appendSectorRows('🎛️ SECTOR: SALA DE CONTROL Y SUPERVISORES', [67, 56, 202], salaControlSupervisoresOps);
-  appendSectorRows('🏗️ SECTOR: DIQUE PRINCIPAL', [30, 41, 59], diquePrincipalOps);
-  appendSectorRows('🚧 SECTOR: DIQUE LATERAL', [15, 118, 110], diqueLateralOps);
+  appendSectorRows('🏗️ SECTOR: DIQUE PRINCIPAL', [30, 41, 59], diquePrincipalOps, principalSummary, [226, 232, 240]);
+  appendSectorRows('🚧 SECTOR: DIQUE LATERAL', [15, 118, 110], diqueLateralOps, lateralSummary, [204, 251, 241]);
   appendSectorRows('📋 SECTOR: OTROS', [71, 85, 105], otrosOps);
   appendSectorRows('🌴 SECTOR: VACACIONES O DESCANSO MÉDICO', [180, 83, 9], vacacionesDmOps);
 
