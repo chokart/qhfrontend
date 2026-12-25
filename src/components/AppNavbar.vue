@@ -86,24 +86,38 @@
         </div>
       </div>
 
+      <button @click="openPasswordModal" class="btn-password" title="Cambiar mi contraseña">
+        <span class="logout-icon">🔑</span>
+        <span class="logout-text">Cambiar contraseña</span>
+      </button>
+
       <button @click="handleLogout" class="btn-logout" title="Cerrar Sesión">
         <span class="logout-icon">🚪</span>
         <span class="logout-text">Cerrar Sesión</span>
       </button>
     </div>
   </aside>
+
+  <ChangePasswordModal v-if="passwordModalOpen" @close="passwordModalOpen = false" />
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import { useRouter, useRoute } from 'vue-router';
+import ChangePasswordModal from './ChangePasswordModal.vue';
 
 const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();
 
 const mobileOpen = ref(false);
+const passwordModalOpen = ref(false);
+
+const openPasswordModal = () => {
+  mobileOpen.value = false;
+  passwordModalOpen.value = true;
+};
 
 const homePath = computed(() => {
   return authStore.isAdmin ? '/admin' : '/';
@@ -365,6 +379,29 @@ watch(() => route.path, () => {
   background: #dc2626;
   color: #ffffff;
   border-color: #dc2626;
+}
+
+.btn-password {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.btn-password:hover {
+  background: #4f46e5;
+  color: #ffffff;
+  border-color: #4f46e5;
 }
 
 /* Botón hamburguesa, cierre y overlay solo en móvil/tablet */

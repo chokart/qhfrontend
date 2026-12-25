@@ -8,12 +8,13 @@
           <span class="icon">👥</span>
           <div>
             <h1>Gestión de Usuarios</h1>
-            <p class="subtitle">Creación y configuración de perfiles de acceso</p>
+            <p class="subtitle">Creación de perfiles de acceso y listado de usuarios registrados</p>
           </div>
         </div>
       </div>
 
       <div class="content-grid">
+        <!-- Crear usuario -->
         <div class="form-card">
           <div class="card-header">
             <h2>Crear Nuevo Usuario</h2>
@@ -80,13 +81,100 @@
             </div>
           </transition>
         </div>
+
+        <!-- Listado de usuarios -->
+        <div class="list-card">
+          <div class="list-header">
+            <div>
+              <h2>Usuarios Creados</h2>
+              <p>Cuentas registradas en el sistema.</p>
+            </div>
+            <div class="list-header-right">
+              <span class="users-count">{{ filteredUsers.length }} de {{ users.length }}</span>
+              <button
+                type="button"
+                class="btn-refresh"
+                :disabled="loadingUsers"
+                title="Recargar la lista de usuarios"
+                @click="loadUsers"
+              >
+                {{ loadingUsers ? '⏳' : '🔄' }} Actualizar
+              </button>
+            </div>
+          </div>
+
+          <div class="list-tools">
+            <div class="list-search">
+              <span class="search-icon">🔍</span>
+              <input
+                v-model="userSearch"
+                type="text"
+                class="search-input"
+                placeholder="Buscar por usuario o rol..."
+              />
+              <button
+                v-if="userSearch"
+                type="button"
+                class="btn-clear-search"
+                title="Limpiar búsqueda"
+                @click="userSearch = ''"
+              >✕</button>
+            </div>
+          </div>
+
+          <div v-if="loadingUsers && users.length === 0" class="list-state">
+            ⏳ Cargando usuarios...
+          </div>
+
+          <div v-else-if="usersError" class="list-state list-error">
+            ⚠️ {{ usersError }}
+            <button type="button" class="btn-retry" @click="loadUsers">Reintentar</button>
+          </div>
+
+          <div v-else-if="filteredUsers.length === 0" class="list-state">
+            <span class="empty-icon">🗂️</span>
+            <span v-if="users.length === 0">Aún no hay usuarios registrados.</span>
+            <span v-else>No hay usuarios que coincidan con la búsqueda.</span>
+          </div>
+
+          <div v-else class="users-table-wrap">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Usuario</th>
+                  <th>Rol / Nivel de acceso</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="u in filteredUsers" :key="u.id">
+                  <td class="td-id">{{ u.id }}</td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="user-avatar">{{ (u.username || '?').charAt(0).toUpperCase() }}</span>
+                      <span class="user-cell-name">{{ u.username }}</span>
+                      <span v-if="u.username === authStore.username" class="you-tag">Tú</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="role-badge" :class="roleClass(u.role)">{{ roleLabel(u.role) }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="list-footnote">
+            🔑 Cada usuario puede cambiar su contraseña desde el botón «Cambiar contraseña» en el menú lateral.
+          </p>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../api';
 import { useAuthStore } from '../stores/auth';
@@ -108,6 +196,53 @@ const message = ref('');
 const isSuccess = ref(false);
 const draftRestored = ref(false);
 
+// Listado de usuarios
+const users = ref([]);
+const loadingUsers = ref(false);
+const usersError = ref('');
+const userSearch = ref('');
+
+const ROLE_LABELS = {
+  USER: 'Usuario Común',
+  OPERACIONES: 'Operaciones',
+  GEOTECNIA: 'Geotecnia',
+  LABORATORIO: 'Laboratorio',
+  ADMIN: 'Administrador'
+};
+
+const roleLabel = (role) => ROLE_LABELS[role] || role || 'Sin rol';
+const roleClass = (role) => (role ? String(role).toLowerCase() : 'user');
+
+const filteredUsers = computed(() => {
+  const q = userSearch.value.trim().toLowerCase();
+  if (!q) return users.value;
+  return users.value.filter(u =>
+    (u.username || '').toLowerCase().includes(q)
+    || (u.role || '').toLowerCase().includes(q)
+    || roleLabel(u.role).toLowerCase().includes(q)
+  );
+});
+
+const loadUsers = async () => {
+  loadingUsers.value = true;
+  usersError.value = '';
+  try {
+    const { data } = await api.get('/api/v1/users');
+    users.value = Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.error('Error cargando usuarios:', error);
+    const status = error.response?.status;
+    if (status === 401) {
+      // El interceptor de api.js ya cierra sesión y redirige al login.
+      return;
+    }
+    usersError.value = error.response?.data?.message
+      || 'No se pudo cargar la lista de usuarios.';
+  } finally {
+    loadingUsers.value = false;
+  }
+};
+
 const saveDraft = () => {
   try {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
@@ -128,19 +263,21 @@ const VALID_ROLES = ['USER', 'OPERACIONES', 'GEOTECNIA', 'LABORATORIO', 'ADMIN']
 onMounted(() => {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return;
-    const draft = JSON.parse(raw);
-    if (draft && typeof draft.username === 'string') newUser.username = draft.username;
-    if (draft && typeof draft.role === 'string') {
-      // Borradores antiguos podían guardar el rol OPERADOR (hoy OPERACIONES)
-      const role = draft.role === 'OPERADOR' ? 'OPERACIONES' : draft.role;
-      if (VALID_ROLES.includes(role)) newUser.role = role;
+    if (raw) {
+      const draft = JSON.parse(raw);
+      if (draft && typeof draft.username === 'string') newUser.username = draft.username;
+      if (draft && typeof draft.role === 'string') {
+        // Borradores antiguos podían guardar el rol OPERADOR (hoy OPERACIONES)
+        const role = draft.role === 'OPERADOR' ? 'OPERACIONES' : draft.role;
+        if (VALID_ROLES.includes(role)) newUser.role = role;
+      }
+      draftRestored.value = true;
     }
-    draftRestored.value = true;
   } catch (e) {
     // borrador inválido: se ignora
   }
   clearDraft();
+  loadUsers();
 });
 
 const createUser = async () => {
@@ -178,6 +315,9 @@ const createUser = async () => {
       password: '',
       role: 'USER'
     });
+
+    // Refrescar el listado de usuarios creados
+    loadUsers();
   } catch (error) {
     console.error('Error creating user:', error);
     const status = error.response?.status;
@@ -211,14 +351,14 @@ const errorReset = () => {
 
 .view-container {
   padding: 0 1.5rem;
-  max-width: 800px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
 .header-section {
   border-bottom: 1px solid var(--card-border);
   padding-bottom: 1rem;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
 .header-title {
@@ -252,34 +392,41 @@ const errorReset = () => {
 }
 
 .content-grid {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
 }
 
-.form-card {
+.form-card,
+.list-card {
   background: var(--card-light);
-  padding: 2.5rem;
+  padding: 1.75rem;
   border-radius: 20px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
   border: 1px solid var(--card-border);
   width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .card-header {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
   border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 1.25rem;
+  padding-bottom: 1rem;
 }
 
-.card-header h2 {
-  font-size: 1.25rem;
+.card-header h2,
+.list-header h2 {
+  font-size: 1.2rem;
   font-weight: 700;
   color: var(--primary);
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.4rem 0;
 }
 
-.card-header p {
-  font-size: 0.875rem;
+.card-header p,
+.list-header p {
+  font-size: 0.84rem;
   color: var(--text-muted);
   margin: 0;
 }
@@ -287,7 +434,7 @@ const errorReset = () => {
 .user-form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .form-group {
@@ -326,6 +473,7 @@ input, select {
   font-family: inherit;
   font-size: 0.95rem;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-sizing: border-box;
 }
 
 input:focus, select:focus {
@@ -349,7 +497,7 @@ input:focus, select:focus {
   gap: 0.5rem;
   transition: all 0.2s;
   box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.2);
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 
 .btn-submit:hover:not(:disabled) {
@@ -393,10 +541,10 @@ input:focus, select:focus {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  padding: 1rem;
+  padding: 0.9rem;
   border-radius: 10px;
-  margin-top: 1.5rem;
-  font-size: 0.9rem;
+  margin-top: 1.25rem;
+  font-size: 0.88rem;
   font-weight: 600;
   border: 1px solid transparent;
 }
@@ -414,11 +562,12 @@ input:focus, select:focus {
 }
 
 .alert-icon {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
 }
 
 .alert-text {
   line-height: 1.35;
+  word-break: break-word;
 }
 
 /* Transición fade */
@@ -429,9 +578,300 @@ input:focus, select:focus {
   opacity: 0;
 }
 
+/* ===== Listado de usuarios ===== */
+.list-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+
+.list-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.users-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 50px;
+  padding: 0.22rem 0.6rem;
+  white-space: nowrap;
+}
+
+.btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  padding: 0.32rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-refresh:hover:not(:disabled) {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #fff;
+}
+
+.btn-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.list-tools {
+  margin-bottom: 0.85rem;
+}
+
+.list-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.65rem;
+  font-size: 0.8rem;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.5rem 2rem 0.5rem 2rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  color: #0f172a;
+  background: #f8fafc;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.search-input:focus {
+  border-color: #818cf8;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
+}
+
+.btn-clear-search {
+  position: absolute;
+  right: 0.5rem;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.25rem;
+}
+
+.list-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  padding: 1.75rem 1rem;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+}
+
+.list-state.list-error {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.empty-icon {
+  font-size: 1.6rem;
+}
+
+.btn-retry {
+  background: #fff;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  border-radius: 8px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.users-table-wrap {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow-x: auto;
+  background: #fff;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  color: #334155;
+}
+
+.users-table thead th {
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.users-table tbody td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.users-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.users-table tbody tr:nth-child(even) {
+  background: #fafbfd;
+}
+
+.users-table tbody tr:hover {
+  background: #eef2ff;
+}
+
+.td-id {
+  width: 48px;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #4338ca;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.user-cell-name {
+  font-weight: 700;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you-tag {
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  border-radius: 50px;
+  padding: 0.06rem 0.4rem;
+  flex-shrink: 0;
+}
+
+.role-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.14rem 0.55rem;
+  border-radius: 50px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid transparent;
+}
+
+.role-badge.user {
+  background: #e2e8f0;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.role-badge.operaciones {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+.role-badge.geotecnia {
+  background: #ccfbf1;
+  color: #0f766e;
+  border-color: #99f6e4;
+}
+
+.role-badge.laboratorio {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+}
+
+.role-badge.admin {
+  background: #e0e7ff;
+  color: #4338ca;
+  border-color: #c7d2fe;
+}
+
+.list-footnote {
+  margin: 0.85rem 0 0 0;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+@media (max-width: 900px) {
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .view-container { padding: 0 1rem; }
-  .form-card { padding: 1.5rem 1.25rem; border-radius: 16px; }
+  .form-card, .list-card { padding: 1.35rem 1.15rem; border-radius: 16px; }
   .header-title .icon { font-size: 1.75rem; padding: 0.35rem; }
   .header-title h1 { font-size: 1.25rem; }
 }
