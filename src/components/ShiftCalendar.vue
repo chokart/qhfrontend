@@ -857,6 +857,16 @@ const formatCanchasStatusSummary = (canchasList) => {
   return `Canchas -> Cicloneando: ${fmt(byStatus.CICLONEANDO)}  |  Drenando: ${fmt(byStatus.DRENANDO)}  |  Por preparar: ${fmt(byStatus.POR_PREPARAR_BERMA)}  |  Compactado: ${fmt(byStatus.COMPACTADO)}`;
 };
 
+const formatInoperativeEquipmentSummary = (equipmentList) => {
+  const inop = (equipmentList || [])
+    .filter(eq => eq.status === 'INOPERATIVO')
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'))
+    .map(eq => (eq.comment ? `${eq.name} (${eq.comment})` : eq.name));
+  return inop.length > 0
+    ? `Equipos Inoperativos (${inop.length}) -> ${inop.join('  |  ')}`
+    : 'Equipos Inoperativos -> Ninguno';
+};
+
 const exportToPDF = async () => {
   if (filteredOperators.value.length === 0) {
     alert("No hay datos de personal para exportar a PDF.");
@@ -866,15 +876,18 @@ const exportToPDF = async () => {
   exportingPdf.value = true;
   let principalCanchas = [];
   let lateralCanchas = [];
+  let equipmentList = [];
   try {
-    const [resPrincipal, resLateral] = await Promise.all([
+    const [resPrincipal, resLateral, resEquipment] = await Promise.all([
       api.get('/api/v1/canchas'),
-      api.get('/api/v1/canchas-capas')
+      api.get('/api/v1/canchas-capas'),
+      api.get('/api/v1/equipment')
     ]);
     principalCanchas = resPrincipal.data || [];
     lateralCanchas = resLateral.data || [];
+    equipmentList = resEquipment.data || [];
   } catch (err) {
-    console.warn('No se pudo cargar el estado de canchas para el PDF:', err);
+    console.warn('No se pudo cargar el estado de canchas/equipos para el PDF:', err);
   } finally {
     exportingPdf.value = false;
   }
@@ -1032,11 +1045,12 @@ const exportToPDF = async () => {
 
   const principalSummary = formatCanchasStatusSummary(principalCanchas);
   const lateralSummary = formatCanchasStatusSummary(lateralCanchas);
+  const inopEquipmentSummary = formatInoperativeEquipmentSummary(equipmentList);
 
   appendSectorRows('SECTOR: SALA DE CONTROL Y SUPERVISORES', [67, 56, 202], salaControlSupervisoresOps);
   appendSectorRows('SECTOR: DIQUE PRINCIPAL', [30, 41, 59], diquePrincipalOps, principalSummary, [226, 232, 240]);
   appendSectorRows('SECTOR: DIQUE LATERAL', [15, 118, 110], diqueLateralOps, lateralSummary, [204, 251, 241]);
-  appendSectorRows('SECTOR: OTROS', [71, 85, 105], otrosOps);
+  appendSectorRows('SECTOR: OTROS', [71, 85, 105], otrosOps, inopEquipmentSummary, [254, 226, 226]);
   appendSectorRows('SECTOR: VACACIONES O DESCANSO MÉDICO', [180, 83, 9], vacacionesDmOps);
 
   autoTable(doc, {
