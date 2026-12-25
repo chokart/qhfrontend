@@ -148,9 +148,12 @@
                 </div>
                 <div class="stat-right">
                   <div class="stat-ha">{{ (categoryStats[cat.key]?.hectares || 0).toFixed(2) }} ha</div>
-                  <div class="stat-pct">{{ (categoryStats[cat.key]?.percentage || 0).toFixed(1) }}%</div>
+                  <div v-if="isFocusCategory(cat.key)" class="stat-pct">{{ (categoryStats[cat.key]?.percentage || 0).toFixed(1) }}%</div>
                 </div>
               </div>
+              <p class="focus-pct-note">
+                Los porcentajes de <b>Agua Superficial</b> y <b>Relave Húmedo / Saturado</b> se calculan solo sobre la suma de ambas áreas: entre las dos suman <b>100%</b>.
+              </p>
             </div>
           </div>
 
@@ -196,7 +199,10 @@
                   <span v-if="z.ndwiConfirmed" class="ndwi-badge" title="Confirmado con imagen NDWI">NDWI ✓</span>
                 </div>
                 <div class="zone-metrics">
-                  <span><b>{{ z.areaHectares.toFixed(2) }} ha</b> ({{ z.percentage.toFixed(1) }}%)</span>
+                  <span>
+                    <b>{{ z.areaHectares.toFixed(2) }} ha</b>
+                    <template v-if="getZonePercentage(z) !== null"> ({{ getZonePercentage(z).toFixed(1) }}%)</template>
+                  </span>
                 </div>
               </div>
             </div>
@@ -328,22 +334,52 @@ const showStatus = (msg, isSuccess = true) => {
   }, 5000);
 };
 
+// Solo estas dos categorías participan del cálculo de porcentaje (entre ambas suman 100%)
+const FOCUS_CATEGORIES = ['AGUA_SUPERFICIAL', 'RELAVE_HUMEDO'];
+const isFocusCategory = (category) => FOCUS_CATEGORIES.includes(category);
+
 const categoryStats = computed(() => {
   const stats = {};
   for (const cat of categoryMetaList) {
-    stats[cat.key] = { count: 0, hectares: 0, percentage: 0 };
+    stats[cat.key] = { count: 0, hectares: 0, percentage: null };
   }
   if (!currentAnalysis.value?.zones) return stats;
   for (const z of currentAnalysis.value.zones) {
     if (!stats[z.category]) {
-      stats[z.category] = { count: 0, hectares: 0, percentage: 0 };
+      stats[z.category] = { count: 0, hectares: 0, percentage: null };
     }
     stats[z.category].count += 1;
     stats[z.category].hectares += z.areaHectares || 0;
-    stats[z.category].percentage += z.percentage || 0;
+  }
+
+  const waterHa = stats.AGUA_SUPERFICIAL?.hectares || 0;
+  const wetHa = stats.RELAVE_HUMEDO?.hectares || 0;
+  const focusHa = waterHa + wetHa;
+  if (focusHa > 0) {
+    // Redondeo a 1 decimal garantizando que ambos porcentajes sumen exactamente 100.0
+    const waterPct = Math.round((waterHa * 100 / focusHa) * 10) / 10;
+    const wetPct = Math.round((100 - waterPct) * 10) / 10;
+    stats.AGUA_SUPERFICIAL.percentage = waterPct;
+    stats.RELAVE_HUMEDO.percentage = wetPct;
+  } else {
+    stats.AGUA_SUPERFICIAL.percentage = 0;
+    stats.RELAVE_HUMEDO.percentage = 0;
   }
   return stats;
 });
+
+const focusTotalHectares = computed(() => {
+  return (categoryStats.value.AGUA_SUPERFICIAL?.hectares || 0)
+    + (categoryStats.value.RELAVE_HUMEDO?.hectares || 0);
+});
+
+// Porcentaje de una zona: solo para agua superficial / relave húmedo, sobre el total de ambas
+const getZonePercentage = (zone) => {
+  if (!isFocusCategory(zone.category)) return null;
+  const total = focusTotalHectares.value;
+  if (total <= 0) return 0;
+  return ((zone.areaHectares || 0) * 100) / total;
+};
 
 const filteredZones = computed(() => {
   if (!currentAnalysis.value?.zones) return [];
@@ -461,11 +497,13 @@ const renderZonePolygons = () => {
     const ndwiInfo = z.ndwiConfirmed
       ? '<br/><span style="color:#16a34a;font-weight:bold;">✅ Confirmado con NDWI</span>'
       : '';
+    const zonePct = getZonePercentage(z);
+    const pctText = zonePct !== null ? ` (${zonePct.toFixed(1)}%)` : '';
 
     poly.bindPopup(`
       <div style="font-size:13px;min-width:170px;">
         <strong>${z.label}</strong><br/>
-        Área aprox.: <b>${z.areaHectares.toFixed(2)} ha</b> (${z.percentage.toFixed(1)}%)
+        Área aprox.: <b>${z.areaHectares.toFixed(2)} ha</b>${pctText}
         ${ndwiInfo}
       </div>
     `);
@@ -962,6 +1000,15 @@ onUnmounted(() => {
 .stat-right { text-align: right; }
 .stat-ha { font-size: 0.88rem; font-weight: 700; color: #0f172a; }
 .stat-pct { font-size: 0.74rem; color: #64748b; }
+.focus-pct-note {
+  margin: 0.65rem 0 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
 
 .guide-list {
   list-style: none;
