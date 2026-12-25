@@ -891,6 +891,11 @@ const exportToPDF = () => {
       }
     }
 
+    // 2.5. Sector Sala de Control y Supervisores
+    if (/\b(SUPERVISOR|SUPERVISORA|SUPERVISI[OÓ]N|SALA\s*(?:DE\s*)?CONTROL)\b/i.test(text)) {
+      return 'SALA_CONTROL_SUPERVISORES';
+    }
+
     // 3. Sectores de trabajo normal
     if (/\b(PRINCIPAL|DP|DIQUE PRINCIPAL)\b/i.test(text)) {
       return 'PRINCIPAL';
@@ -901,6 +906,7 @@ const exportToPDF = () => {
     return 'OTROS';
   };
 
+  const salaControlSupervisoresOps = [];
   const diquePrincipalOps = [];
   const diqueLateralOps = [];
   const otrosOps = [];
@@ -909,12 +915,13 @@ const exportToPDF = () => {
   filteredOperators.value.forEach((op) => {
     const sector = getOperatorSector(op);
     if (sector === 'VACACIONES_DM') vacacionesDmOps.push(op);
+    else if (sector === 'SALA_CONTROL_SUPERVISORES') salaControlSupervisoresOps.push(op);
     else if (sector === 'PRINCIPAL') diquePrincipalOps.push(op);
     else if (sector === 'LATERAL') diqueLateralOps.push(op);
     else otrosOps.push(op);
   });
 
-  doc.text(`Período: ${periodText}  |  Dique Principal: ${diquePrincipalOps.length}  |  Dique Lateral: ${diqueLateralOps.length}  |  Otros: ${otrosOps.length}  |  Vacaciones/DM: ${vacacionesDmOps.length}  |  Total: ${filteredOperators.value.length}  |  Emisión: ${new Date().toLocaleDateString('es-PE')}`, 5, 13);
+  doc.text(`Período: ${periodText}  |  Sala Control/Sup: ${salaControlSupervisoresOps.length}  |  Dique Principal: ${diquePrincipalOps.length}  |  Dique Lateral: ${diqueLateralOps.length}  |  Otros: ${otrosOps.length}  |  Vac/DM: ${vacacionesDmOps.length}  |  Total: ${filteredOperators.value.length}  |  Emisión: ${new Date().toLocaleDateString('es-PE')}`, 5, 13);
 
   // Filas de Cabecera y Totales Diarios para autoTable
   const headDaysRow = [
@@ -939,14 +946,14 @@ const exportToPDF = () => {
   const totalCols = headDaysRow.length;
   const bodyRows = [];
 
-  // SECTOR 1: DIQUE PRINCIPAL
-  if (diquePrincipalOps.length > 0) {
+  const appendSectorRows = (title, fillColor, ops) => {
+    if (ops.length === 0) return;
     bodyRows.push([
       {
-        content: `🏗️ SECTOR: DIQUE PRINCIPAL (${diquePrincipalOps.length} Trabajadores)`,
+        content: `${title} (${ops.length} Trabajadores)`,
         colSpan: totalCols,
         styles: {
-          fillColor: [30, 41, 59], // Slate 800
+          fillColor,
           textColor: [255, 255, 255],
           fontStyle: 'bold',
           halign: 'left',
@@ -954,7 +961,7 @@ const exportToPDF = () => {
         }
       }
     ]);
-    diquePrincipalOps.forEach((op, idx) => {
+    ops.forEach((op, idx) => {
       const dayValues = calendarDays.value.map(d => (op.shifts && op.shifts[d.key]) ? op.shifts[d.key] : 'L');
       bodyRows.push([
         idx + 1,
@@ -967,97 +974,13 @@ const exportToPDF = () => {
         ...dayValues
       ]);
     });
-  }
+  };
 
-  // SECTOR 2: DIQUE LATERAL
-  if (diqueLateralOps.length > 0) {
-    bodyRows.push([
-      {
-        content: `🚧 SECTOR: DIQUE LATERAL (${diqueLateralOps.length} Trabajadores)`,
-        colSpan: totalCols,
-        styles: {
-          fillColor: [15, 118, 110], // Teal 700
-          textColor: [255, 255, 255],
-          fontStyle: 'bold',
-          halign: 'left',
-          fontSize: 6.2
-        }
-      }
-    ]);
-    diqueLateralOps.forEach((op, idx) => {
-      const dayValues = calendarDays.value.map(d => (op.shifts && op.shifts[d.key]) ? op.shifts[d.key] : 'L');
-      bodyRows.push([
-        idx + 1,
-        op.code || '-',
-        op.name,
-        op.role || 'OPERADOR',
-        op.equipment || '-',
-        op.activity || '-',
-        op.groupName || '-',
-        ...dayValues
-      ]);
-    });
-  }
-
-  // SECTOR 3: OTROS
-  if (otrosOps.length > 0) {
-    bodyRows.push([
-      {
-        content: `📋 SECTOR: OTROS (${otrosOps.length} Trabajadores)`,
-        colSpan: totalCols,
-        styles: {
-          fillColor: [71, 85, 105], // Slate 600
-          textColor: [255, 255, 255],
-          fontStyle: 'bold',
-          halign: 'left',
-          fontSize: 6.2
-        }
-      }
-    ]);
-    otrosOps.forEach((op, idx) => {
-      const dayValues = calendarDays.value.map(d => (op.shifts && op.shifts[d.key]) ? op.shifts[d.key] : 'L');
-      bodyRows.push([
-        idx + 1,
-        op.code || '-',
-        op.name,
-        op.role || 'OPERADOR',
-        op.equipment || '-',
-        op.activity || '-',
-        op.groupName || '-',
-        ...dayValues
-      ]);
-    });
-  }
-
-  // SECTOR 4: VACACIONES O DESCANSO MÉDICO
-  if (vacacionesDmOps.length > 0) {
-    bodyRows.push([
-      {
-        content: `🌴 SECTOR: VACACIONES O DESCANSO MÉDICO (${vacacionesDmOps.length} Trabajadores)`,
-        colSpan: totalCols,
-        styles: {
-          fillColor: [180, 83, 9], // Amber 700 / Calido
-          textColor: [255, 255, 255],
-          fontStyle: 'bold',
-          halign: 'left',
-          fontSize: 6.2
-        }
-      }
-    ]);
-    vacacionesDmOps.forEach((op, idx) => {
-      const dayValues = calendarDays.value.map(d => (op.shifts && op.shifts[d.key]) ? op.shifts[d.key] : 'L');
-      bodyRows.push([
-        idx + 1,
-        op.code || '-',
-        op.name,
-        op.role || 'OPERADOR',
-        op.equipment || '-',
-        op.activity || '-',
-        op.groupName || '-',
-        ...dayValues
-      ]);
-    });
-  }
+  appendSectorRows('🎛️ SECTOR: SALA DE CONTROL Y SUPERVISORES', [67, 56, 202], salaControlSupervisoresOps);
+  appendSectorRows('🏗️ SECTOR: DIQUE PRINCIPAL', [30, 41, 59], diquePrincipalOps);
+  appendSectorRows('🚧 SECTOR: DIQUE LATERAL', [15, 118, 110], diqueLateralOps);
+  appendSectorRows('📋 SECTOR: OTROS', [71, 85, 105], otrosOps);
+  appendSectorRows('🌴 SECTOR: VACACIONES O DESCANSO MÉDICO', [180, 83, 9], vacacionesDmOps);
 
   autoTable(doc, {
     head: [headDaysRow, headD, headN, headSTD, headSTN, headV, headDM, headL],
