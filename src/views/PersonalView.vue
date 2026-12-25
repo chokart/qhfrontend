@@ -42,7 +42,7 @@
           <div class="metric-card">
             <div class="metric-icon green">🛡️</div>
             <div class="metric-info">
-              <span class="metric-label">Guardias Registradas</span>
+              <span class="metric-label">Guardias / Grupos</span>
               <span class="metric-value">{{ groups.length }}</span>
             </div>
           </div>
@@ -60,7 +60,7 @@
         <div class="content-card">
           <div class="card-header">
             <div class="header-left">
-              <h3>Directorio de Operadores por Guardia</h3>
+              <h3>Directorio de Operadores por Guardia / Grupo</h3>
               <span class="badge-count">{{ filteredOperators.length }} registros</span>
             </div>
             <div class="header-right-actions">
@@ -72,7 +72,7 @@
                 <input 
                   v-model="searchQuery" 
                   type="text" 
-                  placeholder="Buscar por código, nombre o guardia..." 
+                  placeholder="Buscar por código, nombre, guardia o grupo..." 
                   class="search-input"
                 />
                 <button v-if="searchQuery" @click="searchQuery = ''" class="clear-btn">✕</button>
@@ -122,7 +122,7 @@
                       >
                         {{ op.group.name }}
                       </span>
-                      <span v-else class="no-guardia">Sin Guardia</span>
+                      <span v-else class="no-guardia">Sin Guardia / Grupo</span>
                       <span 
                         v-if="op.onlyDayShift" 
                         class="only-day-badge"
@@ -154,9 +154,9 @@
                       <button 
                         class="action-btn-guard"
                         @click="openChangeGuardModal(op)"
-                        title="Cambiar Guardia de este operador"
+                        title="Cambiar Guardia / Grupo de este operador"
                       >
-                        ✏️ Guardia
+                        ✏️ Guardia/Grupo
                       </button>
                       <button 
                         class="action-btn-vacation"
@@ -201,7 +201,7 @@
     <div v-if="showChangeGuardModal" class="modal-backdrop" @click.self="closeChangeGuardModal">
       <div class="modal-dialog">
         <div class="modal-header">
-          <h3>🛡️ Cambiar Guardia de Operador</h3>
+          <h3>🛡️ Cambiar Guardia / Grupo de Operador</h3>
           <button class="btn-close" @click="closeChangeGuardModal">✕</button>
         </div>
         <div class="modal-body" v-if="selectedOperator">
@@ -213,7 +213,7 @@
           <div class="form-group">
             <label class="form-label">Seleccionar Guardia / Grupo de Trabajo:</label>
             <select v-model="selectedGroupId" class="form-select">
-              <option :value="null">-- Sin Guardia Asignada --</option>
+              <option :value="null">-- Sin Guardia / Grupo Asignado --</option>
               <option v-for="g in groups" :key="g.id" :value="g.id">
                 {{ g.name }} ({{ g.programType || 'Rotación' }})
               </option>
@@ -230,7 +230,7 @@
             </span>
           </div>
           <div v-else class="group-preview-box empty">
-            <span class="preview-label">El operador quedará sin guardia asignada.</span>
+            <span class="preview-label">El operador quedará sin guardia / grupo asignado.</span>
           </div>
         </div>
         <div class="modal-footer">
@@ -380,7 +380,7 @@
           <div class="form-group">
             <label class="form-label">Guardia / Grupo de Trabajo:</label>
             <select v-model="createOpForm.groupId" class="form-select">
-              <option :value="null">-- Sin Guardia Asignada --</option>
+              <option :value="null">-- Sin Guardia / Grupo Asignado --</option>
               <option v-for="g in groups" :key="g.id" :value="g.id">
                 {{ g.name }} ({{ g.programType || 'Rotación' }})
               </option>

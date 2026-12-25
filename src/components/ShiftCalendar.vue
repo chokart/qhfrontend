@@ -68,9 +68,9 @@
         <!-- Selector Multiselección de Guardias -->
         <div class="multi-select-container" ref="multiSelectContainerRef">
           <button class="multi-select-trigger" @click.stop="showGroupDropdown = !showGroupDropdown">
-            <span v-if="selectedGroupIds.length === 0">Todas las Guardias ({{ groups.length }})</span>
-            <span v-else-if="selectedGroupIds.length === 1">1 Guardia Seleccionada</span>
-            <span v-else>{{ selectedGroupIds.length }} Guardias Seleccionadas</span>
+            <span v-if="selectedGroupIds.length === 0">Todas las Guardias / Grupos ({{ groups.length }})</span>
+            <span v-else-if="selectedGroupIds.length === 1">1 Guardia / Grupo Seleccionado</span>
+            <span v-else>{{ selectedGroupIds.length }} Guardias / Grupos Seleccionados</span>
             <span class="dropdown-arrow">▼</span>
           </button>
 
@@ -115,7 +115,7 @@
         </button>
 
         <button @click="$emit('openGroupManager')" class="btn-config-groups">
-          ⚙️ Guardias
+          ⚙️ Guardias / Grupos
         </button>
       </div>
     </div>
@@ -145,7 +145,7 @@
             <th class="sticky-col col-code-hdr">CÓDIGO</th>
             <th class="sticky-col col-name-hdr">NOMBRES Y APELLIDOS</th>
             <th class="sticky-col col-role-hdr">ROL / CARGO</th>
-            <th class="sticky-col col-guardia-hdr">GUARDIA</th>
+            <th class="sticky-col col-guardia-hdr">GUARDIA / GRUPO</th>
             <th 
               v-for="d in calendarDays" 
               :key="d.key" 
@@ -709,7 +709,7 @@ const filteredOperators = computed(() => {
     });
   }
 
-  // Ordenar por Guardia (groupId: 1 a 12) y luego por nombre
+  // Ordenar por Guardia / Grupo (Guardias 1-4 y Grupos 1-8) y luego por nombre
   return [...list].sort((a, b) => {
     const gA = a.groupId || 999;
     const gB = b.groupId || 999;
@@ -818,7 +818,7 @@ const exportToPDF = async () => {
     periodText = `Del ${rangeStartDate.value} al ${rangeEndDate.value}`;
   }
 
-  let groupText = "Todas las Guardias";
+  let groupText = "Todas las Guardias / Grupos";
   if (selectedGroupIds.value.length > 0) {
     const selectedNames = groups.value
       .filter(g => selectedGroupIds.value.includes(g.id))

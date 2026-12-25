@@ -2,13 +2,13 @@
   <div v-if="show" class="modal-backdrop" @click.self="close">
     <div class="group-manager-card">
       <div class="modal-header">
-        <h2>⚙️ Configuración de Guardias y Regímenes</h2>
+        <h2>⚙️ Configuración de Guardias, Grupos y Regímenes</h2>
         <button class="close-btn" @click="close">×</button>
       </div>
 
       <div class="modal-body">
         <p class="section-desc">
-          Edita el programa de turnos (Programa 1 de 28 días o Programa 2 de 49 días) y la fecha de anclaje de cada Guardia.
+          Edita el programa de turnos (Programa 1 de 28 días o Programa 2 de 49 días) y la fecha de anclaje de cada Guardia / Grupo.
         </p>
 
         <div class="groups-list">
@@ -69,7 +69,7 @@
         <div class="sub-actions">
           <button @click="editingGroup = null" class="btn-cancel">Cancelar</button>
           <button @click="saveGroup" :disabled="saving" class="btn-save">
-            {{ saving ? 'Guardando...' : 'Guardar Guardia' }}
+            {{ saving ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>
       </div>
@@ -136,7 +136,7 @@ const saveGroup = async () => {
     await fetchGroups();
     emit('updated');
   } catch (err) {
-    alert("Error al actualizar la guardia.");
+    alert("Error al actualizar la guardia / grupo.");
   } finally {
     saving.value = false;
   }
