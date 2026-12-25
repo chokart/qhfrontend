@@ -55,7 +55,7 @@
                 <span class="input-icon">🛡️</span>
                 <select id="role" v-model="newUser.role" required>
                   <option value="USER">Usuario Común</option>
-                  <option value="OPERADOR">Operador</option>
+                  <option value="OPERACIONES">Operaciones</option>
                   <option value="GEOTECNIA">Geotecnia</option>
                   <option value="LABORATORIO">Laboratorio</option>
                   <option value="ADMIN">Administrador</option>
@@ -123,13 +123,19 @@ const clearDraft = () => {
   } catch (e) { /* sin almacenamiento */ }
 };
 
+const VALID_ROLES = ['USER', 'OPERACIONES', 'GEOTECNIA', 'LABORATORIO', 'ADMIN'];
+
 onMounted(() => {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     if (!raw) return;
     const draft = JSON.parse(raw);
     if (draft && typeof draft.username === 'string') newUser.username = draft.username;
-    if (draft && typeof draft.role === 'string') newUser.role = draft.role;
+    if (draft && typeof draft.role === 'string') {
+      // Borradores antiguos podían guardar el rol OPERADOR (hoy OPERACIONES)
+      const role = draft.role === 'OPERADOR' ? 'OPERACIONES' : draft.role;
+      if (VALID_ROLES.includes(role)) newUser.role = role;
+    }
     draftRestored.value = true;
   } catch (e) {
     // borrador inválido: se ignora

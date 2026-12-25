@@ -329,7 +329,7 @@ watch(() => route.path, () => {
   color: #475569;
 }
 
-.role-chip.operador {
+.role-chip.operaciones {
   background: #ffedd5;
   color: #c2410c;
 }
