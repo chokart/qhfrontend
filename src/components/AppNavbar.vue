@@ -54,6 +54,11 @@
         <span class="nav-label">Personal</span>
       </router-link>
 
+      <router-link to="/pendientes" class="nav-item" active-class="active">
+        <span class="nav-icon">📌</span>
+        <span class="nav-label">Pendientes</span>
+      </router-link>
+
       <router-link to="/reporte" class="nav-item" active-class="active">
         <span class="nav-icon">📈</span>
         <span class="nav-label">Producción</span>

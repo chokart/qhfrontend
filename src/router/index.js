@@ -5,6 +5,7 @@ import AdminPanel from '../views/AdminPanel.vue';
 import UserDashboard from '../views/UserDashboard.vue';
 import CanchasView from '../views/CanchasView.vue';
 import PersonalView from '../views/PersonalView.vue';
+import PendientesView from '../views/PendientesView.vue';
 import UserManagement from '../views/UserManagement.vue';
 import ReporteView from '../views/ReporteView.vue';
 import SatelliteView from '../views/SatelliteView.vue';
@@ -42,6 +43,12 @@ const routes = [
     path: '/personal',
     component: PersonalView,
     name: 'Personal',
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/pendientes',
+    component: PendientesView,
+    name: 'Pendientes',
     meta: { requiresAuth: true }
   },
   {
