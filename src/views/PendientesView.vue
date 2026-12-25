@@ -78,8 +78,10 @@
           <tbody>
             <tr v-for="p in sortedPendientes" :key="p.id" @click="openDetail(p)">
               <td class="td-detalle" :title="p.detalle">
-                <span class="detalle-text">{{ p.detalle }}</span>
-                <span v-if="p.updates && p.updates.length" class="updates-count" :title="`${p.updates.length} actualización(es)`">💬 {{ p.updates.length }}</span>
+                <div class="detalle-cell">
+                  <span class="detalle-text">{{ p.detalle }}</span>
+                  <span v-if="p.updates && p.updates.length" class="updates-count" :title="`${p.updates.length} actualización(es)`">💬 {{ p.updates.length }}</span>
+                </div>
               </td>
               <td><span class="area-pill">{{ p.area }}</span></td>
               <td>
@@ -868,10 +870,20 @@ onMounted(fetchPendientes);
 .data-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 0.79rem;
   line-height: 1.25;
   color: #334155;
 }
+
+/* Anchos fijos por columna para que un texto largo no ensanche ni desborde la tabla */
+.data-table thead th:nth-child(1) { width: auto; }
+.data-table thead th:nth-child(2) { width: 112px; }
+.data-table thead th:nth-child(3) { width: 105px; }
+.data-table thead th:nth-child(4) { width: 150px; }
+.data-table thead th:nth-child(5) { width: 140px; }
+.data-table thead th:nth-child(6) { width: 150px; }
+.data-table thead th:nth-child(7) { width: 70px; }
 
 .data-table thead th {
   text-align: left;
@@ -930,27 +942,45 @@ onMounted(fetchPendientes);
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .data-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.td-detalle {
-  max-width: 380px;
+/* Detalle: permite saltos de línea y corta a 2 líneas; el texto completo se ve en el tooltip y en el modal */
+.data-table td.td-detalle {
   white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: clip;
+}
+
+.detalle-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .detalle-text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-weight: 600;
   color: #0f172a;
-  display: inline;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .updates-count {
-  display: inline-block;
-  margin-left: 0.35rem;
+  flex-shrink: 0;
   font-size: 0.65rem;
   font-weight: 700;
   color: #6366f1;
@@ -958,11 +988,16 @@ onMounted(fetchPendientes);
   border-radius: 20px;
   padding: 0.04rem 0.4rem;
   white-space: nowrap;
-  vertical-align: middle;
 }
 
 .area-pill {
   display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  box-sizing: border-box;
   background: #f1f5f9;
   color: #334155;
   border: 1px solid #e2e8f0;
@@ -974,12 +1009,16 @@ onMounted(fetchPendientes);
 
 .estado-badge {
   display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
   padding: 0.12rem 0.5rem;
   border-radius: 50px;
   border: 1px solid transparent;
   font-size: 0.68rem;
   font-weight: 800;
-  white-space: nowrap;
 }
 
 .progress-cell {
@@ -1301,6 +1340,7 @@ textarea.form-control {
   color: #0f172a;
   font-weight: 600;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   word-break: break-word;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -1501,10 +1541,15 @@ textarea.form-control {
   line-height: 1.4;
   color: #334155;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 @media (max-width: 760px) {
+  .data-table {
+    min-width: 660px;
+  }
+
   .data-table .col-optional {
     display: none;
   }
