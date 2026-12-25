@@ -974,13 +974,13 @@ const exportToPDF = async () => {
     ...calendarDays.value.map(d => `${d.dayNum}\n${d.dayName.substring(0, 1)}`)
   ];
 
-  const headD = ['', '', 'TOTAL DÍA (☀️)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.D || 0)];
-  const headN = ['', '', 'TOTAL NOCHE (🌙)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.N || 0)];
-  const headSTD = ['', '', 'ST DÍA (☀️⏰)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.['ST-D'] || 0)];
-  const headSTN = ['', '', 'ST NOCHE (🌙⏰)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.['ST-N'] || 0)];
-  const headV = ['', '', 'VACACIONES (🌴)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.V || 0)];
-  const headDM = ['', '', 'DM (🩺)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.DM || 0)];
-  const headL = ['', '', 'LIBRES (🏖️)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.L || 0)];
+  const headD = ['', '', 'TOTAL DÍA (D)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.D || 0)];
+  const headN = ['', '', 'TOTAL NOCHE (N)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.N || 0)];
+  const headSTD = ['', '', 'ST DÍA (ST-D)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.['ST-D'] || 0)];
+  const headSTN = ['', '', 'ST NOCHE (ST-N)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.['ST-N'] || 0)];
+  const headV = ['', '', 'VACACIONES (V)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.V || 0)];
+  const headDM = ['', '', 'DESCANSO MÉDICO (DM)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.DM || 0)];
+  const headL = ['', '', 'LIBRES (L)', '', '', '', '', ...calendarDays.value.map(d => dailySummary.value[d.key]?.L || 0)];
 
   const totalCols = headDaysRow.length;
   const bodyRows = [];
@@ -1033,11 +1033,11 @@ const exportToPDF = async () => {
   const principalSummary = formatCanchasStatusSummary(principalCanchas);
   const lateralSummary = formatCanchasStatusSummary(lateralCanchas);
 
-  appendSectorRows('🎛️ SECTOR: SALA DE CONTROL Y SUPERVISORES', [67, 56, 202], salaControlSupervisoresOps);
-  appendSectorRows('🏗️ SECTOR: DIQUE PRINCIPAL', [30, 41, 59], diquePrincipalOps, principalSummary, [226, 232, 240]);
-  appendSectorRows('🚧 SECTOR: DIQUE LATERAL', [15, 118, 110], diqueLateralOps, lateralSummary, [204, 251, 241]);
-  appendSectorRows('📋 SECTOR: OTROS', [71, 85, 105], otrosOps);
-  appendSectorRows('🌴 SECTOR: VACACIONES O DESCANSO MÉDICO', [180, 83, 9], vacacionesDmOps);
+  appendSectorRows('SECTOR: SALA DE CONTROL Y SUPERVISORES', [67, 56, 202], salaControlSupervisoresOps);
+  appendSectorRows('SECTOR: DIQUE PRINCIPAL', [30, 41, 59], diquePrincipalOps, principalSummary, [226, 232, 240]);
+  appendSectorRows('SECTOR: DIQUE LATERAL', [15, 118, 110], diqueLateralOps, lateralSummary, [204, 251, 241]);
+  appendSectorRows('SECTOR: OTROS', [71, 85, 105], otrosOps);
+  appendSectorRows('SECTOR: VACACIONES O DESCANSO MÉDICO', [180, 83, 9], vacacionesDmOps);
 
   autoTable(doc, {
     head: [headDaysRow, headD, headN, headSTD, headSTN, headV, headDM, headL],
