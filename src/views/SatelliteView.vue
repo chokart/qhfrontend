@@ -175,7 +175,7 @@
               </li>
               <li>
                 <span class="swatch" style="background: #9ca3af;"></span>
-                <div><b>Beige / rosado / gris:</b> Relave seco consolidado, suelo expuesto o roca.</div>
+                <div><b>Beige / rosado / gris:</b> Relave seco consolidado.</div>
               </li>
             </ul>
             <div class="guide-warning">
@@ -281,9 +281,7 @@ const categoryMetaList = [
   { key: 'AGUA_SUPERFICIAL', label: 'Agua Superficial / Laguna', shortLabel: 'Agua Superficial', color: '#2563eb' },
   { key: 'RELAVE_HUMEDO', label: 'Relave Húmedo / Saturado', shortLabel: 'Relave Húmedo', color: '#0d9488' },
   { key: 'RELAVE_EXPUESTO', label: 'Relave Expuesto / Sedimentos', shortLabel: 'Relave Expuesto', color: '#38bdf8' },
-  { key: 'RELAVE_SECO', label: 'Relave Seco / Consolidado', shortLabel: 'Relave Seco', color: '#9ca3af' },
-  { key: 'SUELO_ROCA', label: 'Suelo / Roca / Terreno', shortLabel: 'Suelo / Roca', color: '#d97706' },
-  { key: 'OTRO', label: 'Otro / Sin Clasificar', shortLabel: 'Otro', color: '#64748b' }
+  { key: 'RELAVE_SECO', label: 'Relave Seco / Consolidado', shortLabel: 'Relave Seco', color: '#9ca3af' }
 ];
 
 const analyses = ref([]);
@@ -308,9 +306,7 @@ const visibleCategories = reactive({
   AGUA_SUPERFICIAL: true,
   RELAVE_HUMEDO: true,
   RELAVE_EXPUESTO: true,
-  RELAVE_SECO: true,
-  SUELO_ROCA: true,
-  OTRO: true
+  RELAVE_SECO: true
 });
 
 const polygonOpacity = ref(0.45);
