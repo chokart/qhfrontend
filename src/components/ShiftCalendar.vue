@@ -921,7 +921,23 @@ const exportToPDF = async () => {
         }
       ]);
     }
-    ops.forEach((op, idx) => {
+    // Ordenar cada sector por rol (siguiendo el orden de roles del sistema) y luego por nombre
+    const roleOrderIndex = (role) => {
+      const normalized = String(role || 'OPERADOR').trim().toUpperCase();
+      const idx = rolePresetOptions.indexOf(normalized);
+      return idx === -1 || normalized === 'OTRO' ? Number.MAX_SAFE_INTEGER : idx;
+    };
+    const sortedOps = [...ops].sort((a, b) => {
+      const roleA = String(a.role || 'OPERADOR').trim();
+      const roleB = String(b.role || 'OPERADOR').trim();
+      const idxA = roleOrderIndex(roleA);
+      const idxB = roleOrderIndex(roleB);
+      if (idxA !== idxB) return idxA - idxB;
+      const roleCmp = roleA.localeCompare(roleB, 'es', { sensitivity: 'base' });
+      if (roleCmp !== 0) return roleCmp;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'es');
+    });
+    sortedOps.forEach((op, idx) => {
       const dayValues = calendarDays.value.map(d => (op.shifts && op.shifts[d.key]) ? op.shifts[d.key] : 'L');
       bodyRows.push([
         idx + 1,
