@@ -187,8 +187,11 @@ export const generateCanchasPDF = (canchasNiveles, canchasCapas) => {
         } else if (status === 'POR_CICLONEAR') {
           data.cell.styles.textColor = [16, 185, 129]; // Verde
           data.cell.styles.fontStyle = 'bold';
+        } else if (status === 'OBSERVADA') {
+          data.cell.styles.textColor = [239, 68, 68]; // Rojo
+          data.cell.styles.fontStyle = 'bold';
         } else {
-          data.cell.styles.textColor = [249, 115, 22]; // Naranja
+          data.cell.styles.textColor = [0, 0, 0]; // Negro
           data.cell.styles.fontStyle = 'bold';
         }
       }
@@ -212,7 +215,7 @@ export const generateCanchasPDF = (canchasNiveles, canchasCapas) => {
   const colCapas = ["Cancha", "Capa", "Estado", "Operador", "Comentarios"];
   const rowsCapas = canchasCapas.map(c => [
     `#${c.number}`,
-    `Capa ${c.currentCapa || 0}`,
+    `Capa ${c.currentCapa ?? '—'}`,
     c.status,
     c.operatorName || '-',
     c.comment || '-'
@@ -235,8 +238,11 @@ export const generateCanchasPDF = (canchasNiveles, canchasCapas) => {
         } else if (status === 'POR_CICLONEAR') {
           data.cell.styles.textColor = [16, 185, 129]; // Verde
           data.cell.styles.fontStyle = 'bold';
+        } else if (status === 'OBSERVADA') {
+          data.cell.styles.textColor = [239, 68, 68]; // Rojo
+          data.cell.styles.fontStyle = 'bold';
         } else {
-          data.cell.styles.textColor = [249, 115, 22]; // Naranja
+          data.cell.styles.textColor = [0, 0, 0]; // Negro
           data.cell.styles.fontStyle = 'bold';
         }
       }

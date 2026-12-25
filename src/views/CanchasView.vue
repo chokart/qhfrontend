@@ -486,8 +486,7 @@ const sortedNiveles = computed(() => sortList(filteredNiveles.value, true));
 const sortedCapas = computed(() => sortList(filteredCapas.value, false));
 
 const downloadReport = () => {
-  if (esPrincipal.value) generateCanchasPDF(filteredNiveles.value, []);
-  else generateCanchasPDF([], filteredCapas.value);
+  generateCanchasPDF(filteredNiveles.value, filteredCapas.value);
 };
 
 // Carga de Reportes Geotecnia (.pdf) - Perfil (Niveles) y Canchas (Estados)
