@@ -47,6 +47,10 @@
           <option value="ALL">Todas las áreas</option>
           <option v-for="a in areaFilterOptions" :key="a" :value="a">{{ a }}</option>
         </select>
+        <select v-model="filterCriticidad" class="filter-select" title="Filtrar por criticidad">
+          <option value="ALL">Todas las criticidades</option>
+          <option v-for="c in CRITICIDADES" :key="c.value" :value="c.value">{{ c.label }}</option>
+        </select>
         <button v-if="hasActiveFilters" class="btn-clear-filters" @click="clearFilters">Limpiar filtros</button>
       </div>
 
@@ -69,6 +73,7 @@
               <th class="th-sortable" :class="sortClass('detalle')" @click="toggleSort('detalle')">Detalle <span class="sort-arrow">{{ sortArrow('detalle') }}</span></th>
               <th class="th-sortable" :class="sortClass('area')" @click="toggleSort('area')">Área <span class="sort-arrow">{{ sortArrow('area') }}</span></th>
               <th class="th-sortable" :class="sortClass('estado')" @click="toggleSort('estado')">Estado <span class="sort-arrow">{{ sortArrow('estado') }}</span></th>
+              <th class="th-sortable" :class="sortClass('criticidad')" @click="toggleSort('criticidad')">Criticidad <span class="sort-arrow">{{ sortArrow('criticidad') }}</span></th>
               <th class="th-sortable" :class="sortClass('avance')" @click="toggleSort('avance')">Avance <span class="sort-arrow">{{ sortArrow('avance') }}</span></th>
               <th class="th-sortable" :class="sortClass('fechaCreacion')" @click="toggleSort('fechaCreacion')">Fecha creación <span class="sort-arrow">{{ sortArrow('fechaCreacion') }}</span></th>
               <th class="th-sortable col-optional" :class="sortClass('actualizadoPor')" @click="toggleSort('actualizadoPor')">Últ. actualización <span class="sort-arrow">{{ sortArrow('actualizadoPor') }}</span></th>
@@ -86,6 +91,9 @@
               <td><span class="area-pill">{{ p.area }}</span></td>
               <td>
                 <span class="estado-badge" :style="estadoStyle(p.estado)">{{ estadoLabel(p.estado) }}</span>
+              </td>
+              <td>
+                <span class="estado-badge" :style="criticidadStyle(p.criticidad)">{{ criticidadLabel(p.criticidad) }}</span>
               </td>
               <td>
                 <div class="progress-cell" :title="`Avance: ${p.avance ?? 0}%`">
@@ -155,6 +163,12 @@
                 <option v-for="est in ESTADOS" :key="est.value" :value="est.value">{{ est.label }}</option>
               </select>
             </div>
+            <div class="form-group flex-1">
+              <label>Criticidad</label>
+              <select v-model="form.criticidad" class="form-control">
+                <option v-for="c in CRITICIDADES" :key="c.value" :value="c.value">{{ c.label }}</option>
+              </select>
+            </div>
           </div>
 
           <div class="form-group">
@@ -182,6 +196,7 @@
           <div class="detail-title">
             <h3>Pendiente #{{ selected.id }}</h3>
             <span class="estado-badge" :style="estadoStyle(selected.estado)">{{ estadoLabel(selected.estado) }}</span>
+            <span class="estado-badge" :style="criticidadStyle(selected.criticidad)" :title="`Criticidad: ${criticidadLabel(selected.criticidad)}`">Criticidad {{ criticidadLabel(selected.criticidad) }}</span>
           </div>
           <button class="btn-close" @click="showDetailModal = false">✕</button>
         </div>
@@ -193,6 +208,12 @@
             <div class="meta-item">
               <span class="meta-label">Área</span>
               <span class="meta-value">{{ selected.area }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Criticidad</span>
+              <span class="meta-value">
+                <span class="estado-badge" :style="criticidadStyle(selected.criticidad)">{{ criticidadLabel(selected.criticidad) }}</span>
+              </span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Fecha de creación</span>
@@ -307,6 +328,12 @@ const ESTADOS = [
   { value: 'CANCELADO', label: 'Cancelado', color: '#b91c1c', bg: '#fee2e2' }
 ];
 
+const CRITICIDADES = [
+  { value: 'BAJO', label: 'Bajo', color: '#15803d', bg: '#dcfce7' },
+  { value: 'MEDIO', label: 'Medio', color: '#b45309', bg: '#fef3c7' },
+  { value: 'ALTO', label: 'Alto', color: '#b91c1c', bg: '#fee2e2' }
+];
+
 const COMMON_AREAS = [
   'Geotecnia', 'Laboratorio', 'Operaciones', 'Mantenimiento',
   'Dique Principal', 'Dique Lateral', 'Planta', 'Seguridad', 'Administración'
@@ -319,6 +346,7 @@ const error = ref('');
 const searchQuery = ref('');
 const filterEstado = ref('ALL');
 const filterArea = ref('ALL');
+const filterCriticidad = ref('ALL');
 
 const fetchPendientes = async () => {
   loading.value = true;
@@ -338,6 +366,14 @@ const estadoInfo = (value) => ESTADOS.find(e => e.value === value) || { value, l
 const estadoLabel = (value) => estadoInfo(value).label;
 const estadoStyle = (value) => {
   const info = estadoInfo(value);
+  return { color: info.color, backgroundColor: info.bg, borderColor: info.color + '55' };
+};
+
+// Criticidad (Bajo / Medio / Alto). Los registros antiguos sin dato se muestran como Medio.
+const criticidadInfo = (value) => CRITICIDADES.find(c => c.value === value) || CRITICIDADES[1];
+const criticidadLabel = (value) => criticidadInfo(value).label;
+const criticidadStyle = (value) => {
+  const info = criticidadInfo(value);
   return { color: info.color, backgroundColor: info.bg, borderColor: info.color + '55' };
 };
 
@@ -377,7 +413,7 @@ const areaSuggestions = computed(() => {
   return Array.from(set);
 });
 
-const hasActiveFilters = computed(() => searchQuery.value.trim() !== '' || filterEstado.value !== 'ALL' || filterArea.value !== 'ALL');
+const hasActiveFilters = computed(() => searchQuery.value.trim() !== '' || filterEstado.value !== 'ALL' || filterArea.value !== 'ALL' || filterCriticidad.value !== 'ALL');
 
 const filteredPendientes = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -386,10 +422,12 @@ const filteredPendientes = computed(() => {
       || (p.detalle || '').toLowerCase().includes(q)
       || (p.area || '').toLowerCase().includes(q)
       || (p.creadoPor || '').toLowerCase().includes(q)
-      || (p.actualizadoPor || '').toLowerCase().includes(q);
+      || (p.actualizadoPor || '').toLowerCase().includes(q)
+      || criticidadLabel(p.criticidad).toLowerCase().includes(q);
     const matchE = filterEstado.value === 'ALL' || p.estado === filterEstado.value;
     const matchA = filterArea.value === 'ALL' || p.area === filterArea.value;
-    return matchQ && matchE && matchA;
+    const matchC = filterCriticidad.value === 'ALL' || criticidadInfo(p.criticidad).value === filterCriticidad.value;
+    return matchQ && matchE && matchA && matchC;
   });
 });
 
@@ -422,6 +460,11 @@ const estadoOrder = (value) => {
   return idx < 0 ? 99 : idx;
 };
 
+const criticidadOrder = (value) => {
+  const idx = CRITICIDADES.findIndex(c => c.value === value);
+  return idx < 0 ? CRITICIDADES.findIndex(c => c.value === 'MEDIO') : idx;
+};
+
 const sortedPendientes = computed(() => {
   const key = sortKey.value;
   const dir = sortDir.value === 'asc' ? 1 : -1;
@@ -431,6 +474,9 @@ const sortedPendientes = computed(() => {
     }
     if (key === 'estado') {
       return (estadoOrder(a.estado) - estadoOrder(b.estado)) * dir;
+    }
+    if (key === 'criticidad') {
+      return (criticidadOrder(a.criticidad) - criticidadOrder(b.criticidad)) * dir;
     }
     if (key === 'fechaCreacion' || key === 'fechaActualizacion') {
       const ta = a[key] ? new Date(a[key]).getTime() : 0;
@@ -455,6 +501,7 @@ const clearFilters = () => {
   searchQuery.value = '';
   filterEstado.value = 'ALL';
   filterArea.value = 'ALL';
+  filterCriticidad.value = 'ALL';
 };
 
 // Crear / Editar
@@ -462,12 +509,13 @@ const showFormModal = ref(false);
 const editingId = ref(null);
 const saving = ref(false);
 const formError = ref('');
-const form = reactive({ detalle: '', area: '', estado: 'PENDIENTE', avance: 0 });
+const form = reactive({ detalle: '', area: '', estado: 'PENDIENTE', criticidad: 'MEDIO', avance: 0 });
 
 const resetForm = () => {
   form.detalle = '';
   form.area = '';
   form.estado = 'PENDIENTE';
+  form.criticidad = 'MEDIO';
   form.avance = 0;
   formError.value = '';
 };
@@ -482,6 +530,7 @@ const openEdit = (p) => {
   form.detalle = p.detalle || '';
   form.area = p.area || '';
   form.estado = p.estado || 'PENDIENTE';
+  form.criticidad = CRITICIDADES.some(c => c.value === p.criticidad) ? p.criticidad : 'MEDIO';
   form.avance = Number.isFinite(Number(p.avance)) ? Number(p.avance) : 0;
   editingId.value = p.id;
   formError.value = '';
@@ -511,6 +560,7 @@ const submitForm = async () => {
     detalle: (form.detalle || '').trim(),
     area: (form.area || '').trim(),
     estado: form.estado,
+    criticidad: form.criticidad,
     avance: Math.min(100, Math.max(0, Number(form.avance) || 0))
   };
   if (!payload.detalle) {
@@ -880,10 +930,11 @@ onMounted(fetchPendientes);
 .data-table thead th:nth-child(1) { width: auto; }
 .data-table thead th:nth-child(2) { width: 112px; }
 .data-table thead th:nth-child(3) { width: 105px; }
-.data-table thead th:nth-child(4) { width: 150px; }
-.data-table thead th:nth-child(5) { width: 140px; }
-.data-table thead th:nth-child(6) { width: 150px; }
-.data-table thead th:nth-child(7) { width: 70px; }
+.data-table thead th:nth-child(4) { width: 100px; }
+.data-table thead th:nth-child(5) { width: 150px; }
+.data-table thead th:nth-child(6) { width: 140px; }
+.data-table thead th:nth-child(7) { width: 150px; }
+.data-table thead th:nth-child(8) { width: 70px; }
 
 .data-table thead th {
   text-align: left;
