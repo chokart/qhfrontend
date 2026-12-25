@@ -29,15 +29,32 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const status = error.response?.status;
+    const url = (error.config?.url || '').toLowerCase();
+    const isAuthRequest = url.includes('/api/v1/auth/authenticate');
+
+    if (status === 401 && !isAuthRequest) {
       const authStore = useAuthStore();
-      console.warn("Sesión expirada o no autorizada. Redirigiendo a login...");
-      
+      const data = error.response?.data || {};
+      const code = data.code || data.error;
+      const expired = code === 'TOKEN_EXPIRED' || authStore.isTokenExpired;
+      const message = data.message
+        || (expired
+          ? 'Tu sesión expiró. Inicia sesión nuevamente.'
+          : 'Tu sesión ya no es válida. Inicia sesión nuevamente.');
+
+      // Guardar mensaje para mostrarlo en el login
+      try {
+        sessionStorage.setItem('session_flash', message);
+      } catch (e) { /* almacenamiento no disponible */ }
+
       authStore.logout();
-      
-      if (router.currentRoute.value.name !== 'Login') {
-        router.push('/login').then(() => {
-          window.location.reload();
+
+      const current = router.currentRoute.value;
+      if (current.name !== 'Login') {
+        router.push({
+          name: 'Login',
+          query: { expired: '1', redirect: current.fullPath }
         });
       }
     }

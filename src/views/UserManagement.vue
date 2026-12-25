@@ -67,6 +67,10 @@
               <span v-if="isLoading" class="spinner"></span>
               <span v-else>Crear Usuario</span>
             </button>
+
+            <p v-if="draftRestored" class="draft-hint">
+              ℹ️ Recuperamos el usuario y rol que habías ingresado. Vuelve a escribir la contraseña para crearlo.
+            </p>
           </form>
 
           <transition name="fade">
@@ -82,9 +86,16 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import api from '../api';
+import { useAuthStore } from '../stores/auth';
 import AppNavbar from '../components/AppNavbar.vue';
+
+const router = useRouter();
+const authStore = useAuthStore();
+
+const DRAFT_KEY = 'user_create_draft';
 
 const newUser = reactive({
   username: '',
@@ -95,15 +106,66 @@ const newUser = reactive({
 const isLoading = ref(false);
 const message = ref('');
 const isSuccess = ref(false);
+const draftRestored = ref(false);
+
+const saveDraft = () => {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+      username: newUser.username,
+      role: newUser.role
+    }));
+  } catch (e) { /* sin almacenamiento */ }
+};
+
+const clearDraft = () => {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch (e) { /* sin almacenamiento */ }
+};
+
+onMounted(() => {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    const draft = JSON.parse(raw);
+    if (draft && typeof draft.username === 'string') newUser.username = draft.username;
+    if (draft && typeof draft.role === 'string') newUser.role = draft.role;
+    draftRestored.value = true;
+  } catch (e) {
+    // borrador inválido: se ignora
+  }
+  clearDraft();
+});
 
 const createUser = async () => {
+  errorReset();
+  const username = (newUser.username || '').trim();
+
+  // Si la sesión expiró mientras se llenaba el formulario, no perder los datos:
+  // guardar borrador y pedir re-login para volver a /usuarios.
+  if (!authStore.isAuthenticated || authStore.isTokenExpired) {
+    saveDraft();
+    try {
+      sessionStorage.setItem('session_flash', 'Tu sesión expiró. Inicia sesión nuevamente para crear el usuario.');
+    } catch (e) { /* sin almacenamiento */ }
+    router.push({ name: 'Login', query: { expired: '1', redirect: '/usuarios' } });
+    return;
+  }
+
   isLoading.value = true;
   message.value = '';
+  saveDraft();
   try {
-    await api.post('/api/v1/auth/register', newUser);
-    message.value = `El usuario "${newUser.username}" ha sido creado exitosamente.`;
+    await api.post('/api/v1/auth/register', {
+      username,
+      password: newUser.password,
+      role: newUser.role
+    });
+    clearDraft();
+    draftRestored.value = false;
+    message.value = `El usuario "${username}" ha sido creado exitosamente.`;
     isSuccess.value = true;
-    
+
     // Reiniciar formulario
     Object.assign(newUser, {
       username: '',
@@ -112,11 +174,25 @@ const createUser = async () => {
     });
   } catch (error) {
     console.error('Error creating user:', error);
-    message.value = error.response?.data?.message || 'Error al intentar registrar al usuario. Inténtalo de nuevo.';
+    const status = error.response?.status;
+    if (status === 401) {
+      // El interceptor de api.js ya guardó el mensaje y redirige al login.
+      // Se conserva el borrador para restaurar usuario y rol tras iniciar sesión.
+      return;
+    }
+    clearDraft();
+    const data = error.response?.data;
+    message.value = (typeof data === 'string' ? data : (data?.message || data?.error))
+      || 'Error al intentar registrar al usuario. Inténtalo de nuevo.';
     isSuccess.value = false;
   } finally {
     isLoading.value = false;
   }
+};
+
+const errorReset = () => {
+  message.value = '';
+  isSuccess.value = false;
 };
 </script>
 
@@ -279,6 +355,17 @@ input:focus, select:focus {
 .btn-submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.draft-hint {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 /* Spinner animado */

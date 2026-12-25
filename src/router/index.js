@@ -90,12 +90,26 @@ const router = createRouter({
 // GUARD GLOBAL: Revisa la sesión antes de cada navegación
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore();
-  const isAuthenticated = authStore.isAuthenticated;
   const userRole = authStore.role;
 
-  // 1. Si la ruta requiere autenticación y no está logueado -> Al Login
+  // Token presente pero expirado o ilegible: limpiar sesión y avisar en el login
+  if (authStore.token && !authStore.isAuthenticated) {
+    authStore.logout();
+    if (to.name !== 'Login') {
+      try {
+        sessionStorage.setItem('session_flash', 'Tu sesión expiró. Inicia sesión nuevamente.');
+      } catch (e) { /* sin almacenamiento */ }
+      return next({ name: 'Login', query: { expired: '1', redirect: to.fullPath } });
+    }
+  }
+
+  const isAuthenticated = authStore.isAuthenticated;
+
+  // 1. Si la ruta requiere autenticación y no está logueado -> Al Login (recordando destino)
   if (to.meta.requiresAuth && !isAuthenticated) {
-    return next({ name: 'Login' });
+    const query = {};
+    if (to.fullPath && to.fullPath !== '/' && to.name !== 'Login') query.redirect = to.fullPath;
+    return next({ name: 'Login', query });
   }
 
   // 2. Si ya está logueado e intenta ir al Login -> Redirigir según su rol
@@ -108,7 +122,7 @@ router.beforeEach((to, from, next) => {
     return next({ name: 'User' });
   }
 
-  // 4. Si un ADMIN intenta entrar a la vista de USER (Dashboard simple), 
+  // 4. Si un ADMIN intenta entrar a la vista de USER (Dashboard simple),
   // decidimos si dejarlo pasar o mandarlo a su panel pro.
   if (to.name === 'User' && userRole === 'ADMIN') {
     return next({ name: 'Admin' });

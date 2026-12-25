@@ -12,29 +12,65 @@
       </div>
       <button type="submit">Entrar</button>
       <p v-if="error" class="error">{{ error }}</p>
+      <p v-else-if="infoMessage" class="info">ℹ️ {{ infoMessage }}</p>
     </form>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useAuthStore } from '../stores/auth';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 
 const username = ref('');
 const password = ref('');
 const error = ref('');
+const infoMessage = ref('');
 const authStore = useAuthStore();
 const router = useRouter();
+const route = useRoute();
+
+onMounted(() => {
+  let flash = '';
+  try {
+    flash = sessionStorage.getItem('session_flash') || '';
+    if (flash) sessionStorage.removeItem('session_flash');
+  } catch (e) {
+    flash = '';
+  }
+  if (flash) {
+    infoMessage.value = flash;
+  } else if (route.query.expired) {
+    infoMessage.value = 'Tu sesión expiró. Inicia sesión nuevamente.';
+  }
+});
+
+const resolvePostLoginPath = () => {
+  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '';
+  const fallback = authStore.isAdmin ? '/admin' : '/';
+  if (!redirect || !redirect.startsWith('/') || redirect.startsWith('//') || redirect.startsWith('/login')) {
+    return fallback;
+  }
+  try {
+    const resolved = router.resolve(redirect);
+    // Rutas exclusivas de ADMIN solo para administradores
+    const needsAdmin = resolved.meta?.role === 'ADMIN'
+      || resolved.name === 'Admin'
+      || resolved.name === 'UserManagement';
+    if (needsAdmin && !authStore.isAdmin) return fallback;
+    // El dashboard de USER redirige solo a ADMIN a su panel
+    if (resolved.name === 'User' && authStore.isAdmin) return '/admin';
+    return redirect;
+  } catch (e) {
+    return fallback;
+  }
+};
 
 const handleLogin = async () => {
+  error.value = '';
   const success = await authStore.login(username.value, password.value);
   if (success) {
-    if (authStore.isAdmin) {
-      router.push('/admin');
-    } else {
-      router.push('/');
-    }
+    router.push(resolvePostLoginPath());
   } else {
     error.value = 'Usuario o contraseña incorrectos';
   }
@@ -130,5 +166,17 @@ button:active {
   font-weight: 600;
   text-align: center;
   border: 1px solid #fecaca;
+}
+
+.info {
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 0.85rem;
+  border-radius: 10px;
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid #bfdbfe;
 }
 </style>
